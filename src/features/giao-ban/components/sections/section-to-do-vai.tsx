@@ -1,6 +1,7 @@
 import { ToDoVaiData } from '../../types'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 interface SectionToDoVaiProps {
   data: ToDoVaiData
@@ -35,7 +36,7 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
                 onChange({ ...data, tienGiatDichVu: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>VNĐ</span>
           </div>
@@ -55,7 +56,7 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
                 onChange({ ...data, javenLit: parseFloat(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>lít</span>
           </div>
@@ -75,7 +76,7 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
                 onChange({ ...data, giayPhatRa: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>cuộn</span>
           </div>
@@ -87,11 +88,12 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
         <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
           Các vấn đề khác trong tuần
         </Label>
-        <Input
+        <Textarea
+          rows={2}
           value={data.otherIssues || ''}
           onChange={(e) => onChange({ ...data, otherIssues: e.target.value })}
           placeholder='Ghi chép sự cố máy giặt, thiếu đồ vải, tồn đọng hoặc vấn đề khác...'
-          className='mt-1.5 h-10 text-xs border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+          className='mt-1.5 min-h-[72px] text-base sm:text-sm border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
         />
       </div>
     </div>

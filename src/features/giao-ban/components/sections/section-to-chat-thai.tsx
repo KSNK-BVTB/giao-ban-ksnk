@@ -1,6 +1,7 @@
 import { ToXuLyChatThaiData } from '../../types'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 interface SectionToChatThaiProps {
   data: ToXuLyChatThaiData
@@ -42,7 +43,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                   })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
               />
             </div>
             <div>
@@ -61,7 +62,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                   })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
               />
             </div>
           </div>
@@ -89,7 +90,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                   })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
               />
             </div>
             <div>
@@ -108,7 +109,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                   })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
               />
             </div>
           </div>
@@ -136,7 +137,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                   })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
               />
             </div>
             <div>
@@ -155,7 +156,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                   })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold text-emerald-700 dark:text-emerald-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
               />
             </div>
           </div>
@@ -167,11 +168,12 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
         <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
           Các vấn đề khác trong tuần
         </Label>
-        <Input
+        <Textarea
+          rows={2}
           value={data.otherIssues || ''}
           onChange={(e) => onChange({ ...data, otherIssues: e.target.value })}
           placeholder='Ghi chép sự cố phát sinh thu gom rác, tắc cống, vệ sinh ngoại cảnh...'
-          className='mt-1.5 h-10 text-xs border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+          className='mt-1.5 min-h-[72px] text-base sm:text-sm border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
         />
       </div>
     </div>

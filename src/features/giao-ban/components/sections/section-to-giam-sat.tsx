@@ -1,6 +1,7 @@
 import { ToGiamSatData } from '../../types'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 interface SectionToGiamSatProps {
   data: ToGiamSatData
@@ -45,8 +46,69 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
         </h2>
       </div>
 
-      {/* Flat Table Layout for Compliance */}
-      <div className='overflow-x-auto'>
+      {/* Mobile Card Layout for Compliance (< sm) */}
+      <div className='sm:hidden space-y-3'>
+        {[
+          {
+            label: 'Vệ sinh tay các khoa',
+            metric: data.veSinhTayCacKhoa,
+            onChange: handleVSTKhoa,
+          },
+          {
+            label: 'VST Gây mê hồi sức (Camera)',
+            metric: data.veSinhTayGMHSQuaCamera,
+            onChange: handleVSTCamera,
+          },
+          {
+            label: 'Vệ sinh phòng mổ',
+            metric: data.veSinhPhongMo,
+            onChange: handleVSPM,
+          },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className='rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3 space-y-2.5'
+          >
+            <div className='flex items-center justify-between gap-2'>
+              <span className='text-sm font-semibold text-slate-800 dark:text-slate-200'>
+                {item.label}
+              </span>
+              <span className='px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0'>
+                {item.metric.rate.toFixed(1)}%
+              </span>
+            </div>
+            <div className='grid grid-cols-2 gap-3'>
+              <div className='space-y-1'>
+                <span className='text-[11px] text-slate-500 font-medium block'>Lượt đạt</span>
+                <Input
+                  type='number'
+                  inputMode='numeric'
+                  min={0}
+                  value={item.metric.reached || ''}
+                  onChange={(e) => item.onChange('reached', parseInt(e.target.value) || 0)}
+                  placeholder='0'
+                  className='h-11 text-base text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                />
+              </div>
+              <div className='space-y-1'>
+                <span className='text-[11px] text-slate-500 font-medium block'>Tổng lượt</span>
+                <Input
+                  type='number'
+                  inputMode='numeric'
+                  min={0}
+                  value={item.metric.total || ''}
+                  onChange={(e) => item.onChange('total', parseInt(e.target.value) || 0)}
+                  placeholder='0'
+                  className='h-11 text-base text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table Layout for Compliance (>= sm) */}
+      <div className='hidden sm:block overflow-x-auto'>
         <table className='w-full text-xs text-left'>
           <thead>
             <tr className='text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-700'>
@@ -151,7 +213,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
       </div>
 
       {/* 4 Flat Inline Metrics */}
-      <div className='grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800'>
+      <div className='grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-3 border-t border-slate-100 dark:border-slate-800'>
         <div className='space-y-1.5'>
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Ca NKBV phát hiện
@@ -159,10 +221,11 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <div className='flex items-center gap-2'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.caNKBV}
               onChange={(e) => onChange({ ...data, caNKBV: parseInt(e.target.value) || 0 })}
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>ca</span>
           </div>
@@ -175,12 +238,13 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <div className='flex items-center gap-2'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.tongDonVeSinhKhoa}
               onChange={(e) =>
                 onChange({ ...data, tongDonVeSinhKhoa: parseInt(e.target.value) || 0 })
               }
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>lượt</span>
           </div>
@@ -193,12 +257,13 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <div className='flex items-center gap-2'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.khuKhuanCacKhoa}
               onChange={(e) =>
                 onChange({ ...data, khuKhuanCacKhoa: parseInt(e.target.value) || 0 })
               }
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>buồng</span>
           </div>
@@ -211,12 +276,13 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <div className='flex items-center gap-2'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.tamTruocPhauThuat}
               onChange={(e) =>
                 onChange({ ...data, tamTruocPhauThuat: parseInt(e.target.value) || 0 })
               }
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>BN</span>
           </div>
@@ -228,11 +294,12 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
         <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
           Các vấn đề khác trong tuần
         </Label>
-        <Input
+        <Textarea
+          rows={2}
           value={data.otherIssues || ''}
           onChange={(e) => onChange({ ...data, otherIssues: e.target.value })}
           placeholder='Ghi chép các sự cố, ca nghi nhiễm, vấn đề phát sinh khác của Tổ Giám sát...'
-          className='mt-1.5 h-10 text-xs border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+          className='mt-1.5 min-h-[72px] text-base sm:text-sm border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
         />
       </div>
     </div>

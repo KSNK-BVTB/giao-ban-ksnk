@@ -1,6 +1,7 @@
 import { ToKhuKhuanData } from '../../types'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 
 interface SectionToKhuKhuanProps {
   data: ToKhuKhuanData
@@ -32,7 +33,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
               value={data.noiSoi || ''}
               onChange={(e) => onChange({ ...data, noiSoi: parseInt(e.target.value) || 0 })}
               placeholder='0'
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>bộ</span>
           </div>
@@ -52,7 +53,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
                 onChange({ ...data, khongChiuNhiet: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>bộ</span>
           </div>
@@ -67,13 +68,14 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
             <div className='flex items-center gap-1.5'>
               <Input
                 type='number'
+                inputMode='numeric'
                 min={0}
                 value={data.chiuNhietDoVai || ''}
                 onChange={(e) =>
                   onChange({ ...data, chiuNhietDoVai: parseInt(e.target.value) || 0 })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                 title='Số bộ đồ vải'
               />
               <span className='text-[11px] text-slate-500 font-medium'>vải</span>
@@ -81,13 +83,14 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
             <div className='flex items-center gap-1.5'>
               <Input
                 type='number'
+                inputMode='numeric'
                 min={0}
                 value={data.chiuNhietDoSắt || ''}
                 onChange={(e) =>
                   onChange({ ...data, chiuNhietDoSắt: parseInt(e.target.value) || 0 })
                 }
                 placeholder='0'
-                className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                 title='Số bộ đồ sắt'
               />
               <span className='text-[11px] text-slate-500 font-medium'>sắt</span>
@@ -109,7 +112,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
                 onChange({ ...data, mucDoCao: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-10 text-xs font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='text-xs text-slate-500 font-medium'>bộ</span>
           </div>
@@ -121,11 +124,12 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
         <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
           Các vấn đề khác trong tuần
         </Label>
-        <Input
+        <Textarea
+          rows={2}
           value={data.otherIssues || ''}
           onChange={(e) => onChange({ ...data, otherIssues: e.target.value })}
           placeholder='Ghi chép sự cố máy hấp, lò sấy, hỏng hóc hoặc thiết bị tồn đọng...'
-          className='mt-1.5 h-10 text-xs border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+          className='mt-1.5 min-h-[72px] text-base sm:text-sm border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
         />
       </div>
     </div>
