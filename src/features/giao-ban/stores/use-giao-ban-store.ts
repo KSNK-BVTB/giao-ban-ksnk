@@ -1,11 +1,17 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import {
-  GiaoBanSession,
-  GiaoBanKSNK,
-  GiaoBanNhaSach,
-  LeaderPresetSignature,
-  SignatureData,
+  fetchSessionsFromSupabase,
+  syncSessionToSupabase,
+  deleteSessionFromSupabase,
+  isSupabaseConfigured,
+} from '@/lib/supabase'
+import {
+  type GiaoBanSession,
+  type GiaoBanKSNK,
+  type GiaoBanNhaSach,
+  type LeaderPresetSignature,
+  type SignatureData,
 } from '../types'
 import {
   SIGNATURE_PHAN_THI_MUI,
@@ -218,7 +224,10 @@ const SAMPLE_SESSION_NHA_SACH: GiaoBanNhaSach = {
 interface GiaoBanState {
   sessions: GiaoBanSession[]
   presetSignatures: LeaderPresetSignature[]
+  isLoading: boolean
+  isSyncedWithCloud: boolean
 
+  fetchSessions: () => Promise<void>
   addSession: (session: GiaoBanSession) => void
   updateSession: (id: string, updated: Partial<GiaoBanSession>) => void
   deleteSession: (id: string) => void
@@ -233,48 +242,75 @@ interface GiaoBanState {
 export const useGiaoBanStore = create<GiaoBanState>()(
   persist(
     (set, get) => ({
-      sessions: [SAMPLE_SESSION_W46, SAMPLE_SESSION_W45, SAMPLE_SESSION_NHA_SACH],
+      sessions: isSupabaseConfigured ? [] : [SAMPLE_SESSION_W46, SAMPLE_SESSION_W45, SAMPLE_SESSION_NHA_SACH],
       presetSignatures: DEFAULT_PRESET_SIGNATURES,
+      isLoading: false,
+      isSyncedWithCloud: false,
+
+      fetchSessions: async () => {
+        if (!isSupabaseConfigured) return
+        set({ isLoading: true })
+        const remoteSessions = await fetchSessionsFromSupabase()
+        if (remoteSessions !== null) {
+          set({
+            sessions: remoteSessions,
+            isLoading: false,
+            isSyncedWithCloud: true,
+          })
+        } else {
+          set({ isLoading: false })
+        }
+      },
 
       addSession: (session) => {
         set((state) => ({
           sessions: [session, ...state.sessions],
         }))
+        void syncSessionToSupabase(session)
       },
 
       updateSession: (id, updated) => {
+        let updatedSession: GiaoBanSession | undefined
         set((state) => ({
-          sessions: state.sessions.map((s) =>
-            s.id === id
-              ? ({
-                  ...s,
-                  ...updated,
-                  updatedAt: new Date().toISOString(),
-                } as GiaoBanSession)
-              : s
-          ),
+          sessions: state.sessions.map((s) => {
+            if (s.id !== id) return s
+            updatedSession = {
+              ...s,
+              ...updated,
+              updatedAt: new Date().toISOString(),
+            } as GiaoBanSession
+            return updatedSession
+          }),
         }))
+        if (updatedSession) {
+          void syncSessionToSupabase(updatedSession)
+        }
       },
 
       deleteSession: (id) => {
         set((state) => ({
           sessions: state.sessions.filter((s) => s.id !== id),
         }))
+        void deleteSessionFromSupabase(id)
       },
 
       signSession: (id, signature) => {
+        let signedSession: GiaoBanSession | undefined
         set((state) => ({
-          sessions: state.sessions.map((s) =>
-            s.id === id
-              ? ({
-                  ...s,
-                  status: 'approved',
-                  signature,
-                  updatedAt: new Date().toISOString(),
-                } as GiaoBanSession)
-              : s
-          ),
+          sessions: state.sessions.map((s) => {
+            if (s.id !== id) return s
+            signedSession = {
+              ...s,
+              status: 'approved',
+              signature,
+              updatedAt: new Date().toISOString(),
+            } as GiaoBanSession
+            return signedSession
+          }),
         }))
+        if (signedSession) {
+          void syncSessionToSupabase(signedSession)
+        }
       },
 
       addPresetSignature: (preset) => {
