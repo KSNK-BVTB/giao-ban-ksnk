@@ -104,42 +104,42 @@ export function GiaoBanKSNKForm({
   // 2. Tổ Giám sát State
   const [toGiamSat, setToGiamSat] = useState<ToGiamSatData>(
     initialData?.toGiamSat || {
-      veSinhTayCacKhoa: { total: 135, reached: 128, rate: 94.8 },
+      veSinhTayCacKhoa: { total: 0, reached: 0, rate: 0 },
       caNKBV: 0,
-      tongDonVeSinhKhoa: 12,
-      khuKhuanCacKhoa: 45,
-      veSinhTayGMHSQuaCamera: { total: 50, reached: 47, rate: 94.0 },
-      tamTruocPhauThuat: 28,
-      veSinhPhongMo: { total: 15, reached: 15, rate: 100 },
+      tongDonVeSinhKhoa: 0,
+      khuKhuanCacKhoa: 0,
+      veSinhTayGMHSQuaCamera: { total: 0, reached: 0, rate: 0 },
+      tamTruocPhauThuat: 0,
+      veSinhPhongMo: { total: 0, reached: 0, rate: 0 },
     }
   )
 
   // 3. Tổ Khử khuẩn State
   const [toKhuKhuan, setToKhuKhuan] = useState<ToKhuKhuanData>(
     initialData?.toKhuKhuan || {
-      noiSoi: 45,
-      khongChiuNhiet: 32,
-      chiuNhietDoVai: 120,
-      chiuNhietDoSắt: 85,
-      mucDoCao: 60,
+      noiSoi: 0,
+      khongChiuNhiet: 0,
+      chiuNhietDoVai: 0,
+      chiuNhietDoSắt: 0,
+      mucDoCao: 0,
     }
   )
 
   // 4. Tổ Đồ vải State
   const [toDoVai, setToDoVai] = useState<ToDoVaiData>(
     initialData?.toDoVai || {
-      javenLit: 15,
-      giayPhatRa: 120,
-      tienGiatDichVu: 15800000,
+      javenLit: 0,
+      giayPhatRa: 0,
+      tienGiatDichVu: 0,
     }
   )
 
   // 5. Tổ Xử lý chất thải State
   const [toChatThai, setToChatThai] = useState<ToXuLyChatThaiData>(
     initialData?.toChatThai || {
-      chatThaiSinhHoat: { chuyen: 7, kg: 1250 },
-      chatThaiNguyHai: { chuyen: 3, kg: 570 },
-      nhaVeSinhTac: { tongSo: 2, daXuLy: 2 },
+      chatThaiSinhHoat: { chuyen: 0, kg: 0 },
+      chatThaiNguyHai: { chuyen: 0, kg: 0 },
+      nhaVeSinhTac: { tongSo: 0, daXuLy: 0 },
     }
   )
 
@@ -404,16 +404,11 @@ export function GiaoBanKSNKForm({
         {/* VI. Nhận xét */}
         <div className='pt-8 first:pt-0'>
           <div className='space-y-3'>
-            <div className='flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-700'>
+            <div className='pb-1 border-b border-slate-200 dark:border-slate-700'>
               <h2 className='text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2'>
                 <span className='w-2 h-2 rounded-full bg-slate-700 dark:bg-slate-300' />
                 VI. Nhận xét & Ý kiến chỉ đạo
               </h2>
-              {!isLeaderUnlocked && (
-                <span className='text-[11px] text-amber-700 dark:text-amber-400 font-medium italic'>
-                  (Mục này do Người chủ trì điền trong phiên họp giao ban)
-                </span>
-              )}
             </div>
             {isLeaderUnlocked ? (
               <SectionNhanXet value={nhanXet} onChange={setNhanXet} />

@@ -26,9 +26,10 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Tiền giặt đồ dịch vụ
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               step={10000}
               value={data.tienGiatDichVu || ''}
@@ -36,9 +37,9 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
                 onChange({ ...data, tienGiatDichVu: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-12 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>VNĐ</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>VNĐ</span>
           </div>
         </div>
 
@@ -47,18 +48,19 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Hóa chất Javen tiêu hao
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
+              inputMode='decimal'
               min={0}
               value={data.javenLit || ''}
               onChange={(e) =>
                 onChange({ ...data, javenLit: parseFloat(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>lít</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>lít</span>
           </div>
         </div>
 
@@ -67,18 +69,19 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Giấy vệ sinh cấp phát
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.giayPhatRa || ''}
               onChange={(e) =>
                 onChange({ ...data, giayPhatRa: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-12 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>cuộn</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>cuộn</span>
           </div>
         </div>
       </div>

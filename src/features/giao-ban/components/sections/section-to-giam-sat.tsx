@@ -218,16 +218,16 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Ca NKBV phát hiện
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
               inputMode='numeric'
               min={0}
               value={data.caNKBV}
               onChange={(e) => onChange({ ...data, caNKBV: parseInt(e.target.value) || 0 })}
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>ca</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>ca</span>
           </div>
         </div>
 
@@ -235,7 +235,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Tổng dọn vệ sinh
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
               inputMode='numeric'
@@ -244,9 +244,9 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
               onChange={(e) =>
                 onChange({ ...data, tongDonVeSinhKhoa: parseInt(e.target.value) || 0 })
               }
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-12 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>lượt</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>lượt</span>
           </div>
         </div>
 
@@ -254,7 +254,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Khử khuẩn buồng bệnh
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
               inputMode='numeric'
@@ -263,9 +263,9 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
               onChange={(e) =>
                 onChange({ ...data, khuKhuanCacKhoa: parseInt(e.target.value) || 0 })
               }
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-14 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>buồng</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>buồng</span>
           </div>
         </div>
 
@@ -273,7 +273,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Tắm trước phẫu thuật
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
               inputMode='numeric'
@@ -282,9 +282,9 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
               onChange={(e) =>
                 onChange({ ...data, tamTruocPhauThuat: parseInt(e.target.value) || 0 })
               }
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>BN</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>BN</span>
           </div>
         </div>
       </div>

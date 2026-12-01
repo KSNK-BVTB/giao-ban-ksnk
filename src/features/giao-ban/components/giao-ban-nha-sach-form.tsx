@@ -422,27 +422,29 @@ export function GiaoBanNhaSachForm({
           <div className='grid gap-4 sm:grid-cols-2 pt-2'>
             <div className='space-y-1.5'>
               <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
-                Quân số tham dự
+                Số người tham dự
               </Label>
               <div className='grid grid-cols-2 gap-2'>
-                <div className='flex items-center gap-1.5'>
-                  <span className='text-xs text-slate-500 font-medium'>Có:</span>
+                <div className='relative flex items-center'>
+                  <span className='pointer-events-none absolute left-3 text-xs text-slate-500 font-medium'>Có:</span>
                   <Input
                     type='number'
+                    inputMode='numeric'
                     min={0}
                     value={attendeesCount}
                     onChange={(e) => setAttendeesCount(parseInt(e.target.value) || 0)}
-                    className='h-10 text-xs font-bold text-sky-700 dark:text-sky-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                    className='h-11 sm:h-10 pl-10 text-base sm:text-sm font-bold text-sky-700 dark:text-sky-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                   />
                 </div>
-                <div className='flex items-center gap-1.5'>
-                  <span className='text-xs text-slate-500 font-medium'>Vắng:</span>
+                <div className='relative flex items-center'>
+                  <span className='pointer-events-none absolute left-3 text-xs text-slate-500 font-medium'>Vắng:</span>
                   <Input
                     type='number'
+                    inputMode='numeric'
                     min={0}
                     value={absentCount}
                     onChange={(e) => setAbsentCount(parseInt(e.target.value) || 0)}
-                    className='h-10 text-xs font-bold text-rose-600 dark:text-rose-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                    className='h-11 sm:h-10 pl-13 text-base sm:text-sm font-bold text-rose-600 dark:text-rose-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                   />
                 </div>
               </div>
@@ -572,16 +574,11 @@ export function GiaoBanNhaSachForm({
 
         {/* III. Nhận xét */}
         <div className='pt-8 first:pt-0 space-y-4'>
-          <div className='flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-700'>
+          <div className='pb-2 border-b border-slate-200 dark:border-slate-700'>
             <h2 className='text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2'>
               <span className='w-2 h-2 rounded-full bg-purple-600' />
               III. Nhận xét & Ý kiến chỉ đạo
             </h2>
-            {!isLeaderUnlocked && (
-              <span className='text-[11px] text-amber-700 dark:text-amber-400 font-medium italic'>
-                (Mục này do Người chủ trì điền trong phiên họp giao ban)
-              </span>
-            )}
           </div>
 
           <div className='pt-1 space-y-1.5'>

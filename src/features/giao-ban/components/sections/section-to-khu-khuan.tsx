@@ -26,16 +26,17 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Nội soi mềm
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.noiSoi || ''}
               onChange={(e) => onChange({ ...data, noiSoi: parseInt(e.target.value) || 0 })}
               placeholder='0'
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>bộ</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>bộ</span>
           </div>
         </div>
 
@@ -44,18 +45,19 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Không chịu nhiệt
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.khongChiuNhiet || ''}
               onChange={(e) =>
                 onChange({ ...data, khongChiuNhiet: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>bộ</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>bộ</span>
           </div>
         </div>
 
@@ -65,7 +67,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
             Hấp chịu nhiệt (Vải / Sắt)
           </Label>
           <div className='grid grid-cols-2 gap-2'>
-            <div className='flex items-center gap-1.5'>
+            <div className='relative flex items-center'>
               <Input
                 type='number'
                 inputMode='numeric'
@@ -75,12 +77,12 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
                   onChange({ ...data, chiuNhietDoVai: parseInt(e.target.value) || 0 })
                 }
                 placeholder='0'
-                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 pr-9 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                 title='Số bộ đồ vải'
               />
-              <span className='text-[11px] text-slate-500 font-medium'>vải</span>
+              <span className='pointer-events-none absolute right-2.5 text-[11px] text-slate-400 font-medium'>vải</span>
             </div>
-            <div className='flex items-center gap-1.5'>
+            <div className='relative flex items-center'>
               <Input
                 type='number'
                 inputMode='numeric'
@@ -90,10 +92,10 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
                   onChange({ ...data, chiuNhietDoSắt: parseInt(e.target.value) || 0 })
                 }
                 placeholder='0'
-                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className='h-11 sm:h-10 pr-9 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                 title='Số bộ đồ sắt'
               />
-              <span className='text-[11px] text-slate-500 font-medium'>sắt</span>
+              <span className='pointer-events-none absolute right-2.5 text-[11px] text-slate-400 font-medium'>sắt</span>
             </div>
           </div>
         </div>
@@ -103,18 +105,19 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
           <Label className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
             Khử khuẩn mức độ cao
           </Label>
-          <div className='flex items-center gap-2'>
+          <div className='relative flex items-center'>
             <Input
               type='number'
+              inputMode='numeric'
               min={0}
               value={data.mucDoCao || ''}
               onChange={(e) =>
                 onChange({ ...data, mucDoCao: parseInt(e.target.value) || 0 })
               }
               placeholder='0'
-              className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+              className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
-            <span className='text-xs text-slate-500 font-medium'>bộ</span>
+            <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>bộ</span>
           </div>
         </div>
       </div>
