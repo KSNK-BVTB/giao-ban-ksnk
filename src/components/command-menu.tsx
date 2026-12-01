@@ -1,6 +1,6 @@
 import React from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, ChevronRight, Laptop, Moon, Sun } from 'lucide-react'
+import { Laptop, Moon, Sun, ClipboardList, PlusCircle, PenTool } from 'lucide-react'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
 import {
@@ -12,7 +12,6 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command'
-import { sidebarData } from './layout/data/sidebar-data'
 import { ScrollArea } from './ui/scroll-area'
 
 export function CommandMenu() {
@@ -30,58 +29,58 @@ export function CommandMenu() {
 
   return (
     <CommandDialog modal open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder='Type a command or search...' />
+      <CommandInput placeholder='Tìm kiếm chức năng...' />
       <CommandList>
         <ScrollArea type='hover' className='h-72 pe-1'>
-          <CommandEmpty>No results found.</CommandEmpty>
-          {sidebarData.navGroups.map((group) => (
-            <CommandGroup key={group.title} heading={group.title}>
-              {group.items.map((navItem, i) => {
-                if (navItem.url)
-                  return (
-                    <CommandItem
-                      key={`${navItem.url}-${i}`}
-                      value={navItem.title}
-                      onSelect={() => {
-                        runCommand(() => navigate({ to: navItem.url }))
-                      }}
-                    >
-                      <div className='flex size-4 items-center justify-center'>
-                        <ArrowRight className='size-2 text-muted-foreground/80' />
-                      </div>
-                      {navItem.title}
-                    </CommandItem>
-                  )
-
-                return navItem.items?.map((subItem, i) => (
-                  <CommandItem
-                    key={`${navItem.title}-${subItem.url}-${i}`}
-                    value={`${navItem.title}-${subItem.url}`}
-                    onSelect={() => {
-                      runCommand(() => navigate({ to: subItem.url }))
-                    }}
-                  >
-                    <div className='flex size-4 items-center justify-center'>
-                      <ArrowRight className='size-2 text-muted-foreground/80' />
-                    </div>
-                    {navItem.title} <ChevronRight /> {subItem.title}
-                  </CommandItem>
-                ))
-              })}
-            </CommandGroup>
-          ))}
+          <CommandEmpty>Không tìm thấy kết quả.</CommandEmpty>
+          <CommandGroup heading='Quản Lý Giao Ban'>
+            <CommandItem
+              value='Sổ Giao Ban'
+              onSelect={() => runCommand(() => navigate({ to: '/giao-ban' }))}
+            >
+              <ClipboardList className='mr-2 h-4 w-4 text-emerald-600' />
+              <span>Sổ Giao Ban</span>
+            </CommandItem>
+            <CommandItem
+              value='Tạo Phiên Giao Ban Khoa KSNK'
+              onSelect={() =>
+                runCommand(() =>
+                  navigate({ to: '/giao-ban/new', search: { type: 'ksnk' } })
+                )
+              }
+            >
+              <PlusCircle className='mr-2 h-4 w-4 text-emerald-600' />
+              <span>Tạo Giao Ban Khoa KSNK (Hàng tuần)</span>
+            </CommandItem>
+            <CommandItem
+              value='Tạo Phiên Giao Ban Tổ Nhà Sạch'
+              onSelect={() =>
+                runCommand(() =>
+                  navigate({ to: '/giao-ban/new', search: { type: 'nha_sach' } })
+                )
+              }
+            >
+              <PlusCircle className='mr-2 h-4 w-4 text-sky-600' />
+              <span>Tạo Giao Ban Tổ Nhà Sạch (Hàng tháng)</span>
+            </CommandItem>
+            <CommandItem
+              value='Cài Đặt Chữ Ký'
+              onSelect={() => runCommand(() => navigate({ to: '/giao-ban/settings' }))}
+            >
+              <PenTool className='mr-2 h-4 w-4 text-emerald-600' />
+              <span>Cài Đặt Chữ Ký</span>
+            </CommandItem>
+          </CommandGroup>
           <CommandSeparator />
-          <CommandGroup heading='Theme'>
+          <CommandGroup heading='Giao diện'>
             <CommandItem onSelect={() => runCommand(() => setTheme('light'))}>
-              <Sun /> <span>Light</span>
+              <Sun className='mr-2 h-4 w-4' /> <span>Sáng</span>
             </CommandItem>
             <CommandItem onSelect={() => runCommand(() => setTheme('dark'))}>
-              <Moon className='scale-90' />
-              <span>Dark</span>
+              <Moon className='mr-2 h-4 w-4' /> <span>Tối</span>
             </CommandItem>
             <CommandItem onSelect={() => runCommand(() => setTheme('system'))}>
-              <Laptop />
-              <span>System</span>
+              <Laptop className='mr-2 h-4 w-4' /> <span>Hệ thống</span>
             </CommandItem>
           </CommandGroup>
         </ScrollArea>

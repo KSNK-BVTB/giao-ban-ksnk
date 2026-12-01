@@ -1,0 +1,83 @@
+-- ==============================================================================
+-- SCRIPT KHỞI TẠO CƠ SỞ DỮ LIỆU SUPABASE
+-- HỆ THỐNG SỔ GIAO BAN ĐIỆN TỬ - KHOA KIỂM SOÁT NHIỄM KHUẨN (KSNK)
+-- ==============================================================================
+
+-- 1. BẢNG LƯU TRỮ PHIÊN GIAO BAN (HÀNG TUẦN & TỔ NHÀ SẠCH)
+create table if not exists public.giao_ban_sessions (
+  id text primary key,
+  type text not null check (type in ('ksnk', 'nha_sach')),
+  session_code text not null unique,
+  week_number integer,
+  month integer,
+  year integer not null,
+  meeting_date date not null,
+  host_name text not null,
+  secretary_name text,
+  attendees_count integer default 0,
+  absent_count integer default 0,
+  absent_names text,
+  status text not null default 'draft' check (status in ('draft', 'pending_approval', 'approved')),
+  
+  -- Dữ liệu chuyên môn chi tiết (Tổ Giám sát, Khử khuẩn, Đồ vải, Rác thải hoặc Xếp loại B)
+  data jsonb not null default '{}'::jsonb,
+  
+  -- Vấn đề phát sinh và Đề xuất kiến nghị
+  issues text,
+  proposals text,
+  
+  -- Thông tin chữ ký điện tử lãnh đạo
+  signature jsonb,
+  
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+-- Chỉ mục tối ưu tốc độ tìm kiếm
+create index if not exists idx_sessions_type on public.giao_ban_sessions (type);
+create index if not exists idx_sessions_code on public.giao_ban_sessions (session_code);
+create index if not exists idx_sessions_date on public.giao_ban_sessions (meeting_date desc);
+create index if not exists idx_sessions_year on public.giao_ban_sessions (year desc);
+
+-- 2. BẢNG LƯU TRỮ CHỮ KÝ MẪU LÃNH ĐẠO KHOA
+create table if not exists public.preset_signatures (
+  id text primary key,
+  name text not null,
+  role_title text not null,
+  signature_data_url text not null,
+  created_at timestamptz default now()
+);
+
+-- 3. KÍCH HOẠT ROW LEVEL SECURITY (RLS)
+alter table public.giao_ban_sessions enable row level security;
+alter table public.preset_signatures enable row level security;
+
+-- Policy cho phép đọc và ghi dữ liệu nội bộ
+create policy "Allow internal read sessions"
+  on public.giao_ban_sessions for select
+  using (true);
+
+create policy "Allow internal insert sessions"
+  on public.giao_ban_sessions for insert
+  with check (true);
+
+create policy "Allow internal update sessions"
+  on public.giao_ban_sessions for update
+  using (true);
+
+create policy "Allow internal delete sessions"
+  on public.giao_ban_sessions for delete
+  using (true);
+
+create policy "Allow internal read preset signatures"
+  on public.preset_signatures for select
+  using (true);
+
+create policy "Allow internal write preset signatures"
+  on public.preset_signatures for all
+  using (true);
+
+-- 4. KÍCH HOẠT REALTIME
+-- Bật tính năng Realtime để khi 1 máy tính của Tổ Giám sát nhập số liệu, 
+-- màn hình máy chiếu phòng giao ban tự động nhảy số theo thời gian thực!
+alter publication supabase_realtime add table public.giao_ban_sessions;
