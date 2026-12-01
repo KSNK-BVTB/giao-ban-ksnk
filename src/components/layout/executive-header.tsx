@@ -32,18 +32,18 @@ export function ExecutiveHeader() {
 
   return (
     <header className='sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90 shadow-xs'>
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4'>
+      <div className='max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4'>
         {/* Left: Hospital Department Branding */}
-        <Link to='/giao-ban' className='flex items-center gap-3 group shrink-0'>
-          <div className='w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform'>
-            <ShieldCheck className='w-4.5 h-4.5' />
+        <Link to='/giao-ban' className='flex items-center gap-2.5 sm:gap-3 group min-w-0'>
+          <div className='w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform shrink-0'>
+            <ShieldCheck className='w-4 h-4 sm:w-4.5 sm:h-4.5' />
           </div>
-          <div className='flex flex-col'>
-            <span className='text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100'>
+          <div className='flex flex-col min-w-0'>
+            <span className='text-xs sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate'>
               KHOA KIỂM SOÁT NHIỄM KHUẨN
             </span>
             {isLeaderUnlocked && (
-              <span className='text-[10px] text-slate-500 font-medium'>
+              <span className='text-[10px] text-slate-500 font-medium truncate'>
                 Quyền Quản Trị • Lãnh Đạo Khoa
               </span>
             )}
@@ -81,27 +81,29 @@ export function ExecutiveHeader() {
         )}
 
         {/* Right: Actions */}
-        <div className='flex items-center gap-2 sm:gap-3'>
+        <div className='flex items-center gap-1.5 sm:gap-3 shrink-0'>
           {isLeaderUnlocked ? (
             <Button
               variant='outline'
               size='sm'
               onClick={handleLockLeader}
-              className='h-9 px-3 text-xs border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl gap-1.5 font-semibold'
+              className='h-9 px-2.5 sm:px-3 text-xs border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl gap-1.5 font-semibold'
               title='Khóa quyền Lãnh đạo và trở về Chế độ Nhân viên'
             >
-              <Lock className='w-3.5 h-3.5 text-amber-600' />
-              <span>Khóa Lãnh Đạo</span>
+              <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' />
+              <span className='sm:hidden'>Khóa</span>
+              <span className='hidden sm:inline'>Khóa Lãnh Đạo</span>
             </Button>
           ) : (
             <Button
               size='sm'
               onClick={() => setIsUnlockDialogOpen(true)}
-              className='h-9 px-3 text-xs bg-teal-700 hover:bg-teal-800 text-white rounded-xl gap-1.5 font-semibold shadow-xs'
+              className='h-9 px-2.5 sm:px-3 text-xs bg-teal-700 hover:bg-teal-800 text-white rounded-xl gap-1.5 font-semibold shadow-xs'
               title='Dành cho người chủ trì/lãnh đạo mở khóa sổ giao ban'
             >
-              <KeyRound className='w-3.5 h-3.5' />
-              <span>Mở Khóa Lãnh Đạo</span>
+              <KeyRound className='w-3.5 h-3.5 shrink-0' />
+              <span className='sm:hidden'>Mở khóa</span>
+              <span className='hidden sm:inline'>Mở Khóa Lãnh Đạo</span>
             </Button>
           )}
 

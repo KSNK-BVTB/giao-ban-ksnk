@@ -36,9 +36,9 @@ export function StaffEntryPortal() {
   )
 
   return (
-    <div className='max-w-4xl mx-auto py-8'>
+    <div className='max-w-4xl mx-auto py-4 sm:py-8'>
       {/* 2 Khối chính: Giao Ban Khoa KSNK & Giao Ban Tổ Nhà Sạch */}
-      <div className='grid gap-6 md:grid-cols-2'>
+      <div className='grid gap-4 sm:gap-6 md:grid-cols-2'>
         {/* Card 1: Giao Ban Khoa KSNK */}
         <Card className='border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors'>
           <CardHeader className='pb-4'>
@@ -70,10 +70,10 @@ export function StaffEntryPortal() {
                   <Calendar className='w-4 h-4 text-emerald-600' />
                   <span>Tuần {draftKSNK.weekNumber} • Ngày {formatDateVN(draftKSNK.meetingDate)}</span>
                 </div>
-                <Button asChild className='w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-9 shadow-xs'>
+                <Button asChild className='w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm sm:text-xs h-11 sm:h-9 shadow-xs'>
                   <Link to='/giao-ban/$id' params={{ id: draftKSNK.id }}>
                     <span>Vào điền / sửa số liệu tổ</span>
-                    <ArrowRight className='w-3.5 h-3.5 ml-1.5' />
+                    <ArrowRight className='w-4 h-4 sm:w-3.5 sm:h-3.5 ml-1.5' />
                   </Link>
                 </Button>
               </div>
@@ -82,7 +82,7 @@ export function StaffEntryPortal() {
                 <div className='text-xs text-slate-500'>
                   Chưa có phiên tuần này
                 </div>
-                <Button asChild variant='outline' className='w-full font-semibold text-xs h-9 border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300'>
+                <Button asChild variant='outline' className='w-full font-semibold text-sm sm:text-xs h-11 sm:h-9 border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300'>
                   <Link to='/giao-ban/new' search={{ type: 'ksnk' }}>
                     <Plus className='w-3.5 h-3.5 mr-1.5' />
                     <span>Tạo biên bản tuần mới</span>
@@ -124,10 +124,10 @@ export function StaffEntryPortal() {
                   <Calendar className='w-4 h-4 text-sky-600' />
                   <span>Biên bản Tháng {draftNhaSach.month}/{draftNhaSach.year}</span>
                 </div>
-                <Button asChild className='w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs h-9 shadow-xs'>
+                <Button asChild className='w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm sm:text-xs h-11 sm:h-9 shadow-xs'>
                   <Link to='/giao-ban/$id' params={{ id: draftNhaSach.id }}>
                     <span>Vào điền / sửa số liệu nhà sạch</span>
-                    <ArrowRight className='w-3.5 h-3.5 ml-1.5' />
+                    <ArrowRight className='w-4 h-4 sm:w-3.5 sm:h-3.5 ml-1.5' />
                   </Link>
                 </Button>
               </div>
@@ -136,7 +136,7 @@ export function StaffEntryPortal() {
                 <div className='text-xs text-slate-500'>
                   Chưa có phiên tháng này
                 </div>
-                <Button asChild variant='outline' className='w-full font-semibold text-xs h-9 border-sky-300 text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300'>
+                <Button asChild variant='outline' className='w-full font-semibold text-sm sm:text-xs h-11 sm:h-9 border-sky-300 text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300'>
                   <Link to='/giao-ban/new' search={{ type: 'nha_sach' }}>
                     <Plus className='w-3.5 h-3.5 mr-1.5' />
                     <span>Tạo biên bản tháng mới</span>
