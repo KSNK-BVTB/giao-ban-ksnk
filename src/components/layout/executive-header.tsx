@@ -6,7 +6,6 @@ import {
   PenTool,
   Lock,
   KeyRound,
-  FileEdit,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeSwitch } from '@/components/theme-switch'
@@ -43,51 +42,43 @@ export function ExecutiveHeader() {
             <span className='text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100'>
               KHOA KIỂM SOÁT NHIỄM KHUẨN
             </span>
-            <span className='text-[10px] text-slate-500 font-medium'>
-              {isLeaderUnlocked ? 'Quyền Quản Trị • Lãnh Đạo Khoa' : 'Cổng Nhập Liệu • Các Tổ Chuyên Môn'}
-            </span>
+            {isLeaderUnlocked && (
+              <span className='text-[10px] text-slate-500 font-medium'>
+                Quyền Quản Trị • Lãnh Đạo Khoa
+              </span>
+            )}
           </div>
         </Link>
 
         {/* Center: Nav Items */}
-        <nav className='hidden md:flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-800/60'>
-          {isLeaderUnlocked ? (
-            <>
-              <Link
-                to='/giao-ban'
-                className={cn(
-                  'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5',
-                  isGiaoBanActive
-                    ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                )}
-              >
-                <ClipboardList className='w-3.5 h-3.5' />
-                <span>Sổ Giao Ban</span>
-              </Link>
-              <Link
-                to='/giao-ban/settings'
-                className={cn(
-                  'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5',
-                  isSettingsActive
-                    ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                )}
-              >
-                <PenTool className='w-3.5 h-3.5' />
-                <span>Cài Đặt Chữ Ký</span>
-              </Link>
-            </>
-          ) : (
+        {isLeaderUnlocked && (
+          <nav className='hidden md:flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-800/60'>
             <Link
               to='/giao-ban'
-              className='px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-400 shadow-xs flex items-center gap-1.5'
+              className={cn(
+                'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5',
+                isGiaoBanActive
+                  ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              )}
             >
-              <FileEdit className='w-3.5 h-3.5' />
-              <span>Cổng Nhập Liệu Tuần Này</span>
+              <ClipboardList className='w-3.5 h-3.5' />
+              <span>Sổ Giao Ban</span>
             </Link>
-          )}
-        </nav>
+            <Link
+              to='/giao-ban/settings'
+              className={cn(
+                'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5',
+                isSettingsActive
+                  ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-semibold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              )}
+            >
+              <PenTool className='w-3.5 h-3.5' />
+              <span>Cài Đặt Chữ Ký</span>
+            </Link>
+          </nav>
+        )}
 
         {/* Right: Actions */}
         <div className='flex items-center gap-2 sm:gap-3'>

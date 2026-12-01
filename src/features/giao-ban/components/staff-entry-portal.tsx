@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   ShieldCheck,
@@ -6,15 +5,12 @@ import {
   Plus,
   ArrowRight,
   Clock,
-  KeyRound,
-  Info,
   Calendar,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useGiaoBanStore } from '../stores/use-giao-ban-store'
 import { GiaoBanKSNK, GiaoBanNhaSach, isKSNKSession, isNhaSachSession } from '../types'
-import { LeaderUnlockDialog } from './leader-unlock-dialog'
 
 function formatDateVN(dateStr: string): string {
   if (!dateStr) return ''
@@ -28,7 +24,6 @@ function formatDateVN(dateStr: string): string {
 
 export function StaffEntryPortal() {
   const { sessions } = useGiaoBanStore()
-  const [isUnlockOpen, setIsUnlockOpen] = useState(false)
 
   // Lấy phiên nháp gần nhất của KSNK (chưa ký duyệt)
   const draftKSNK = sessions.find(
@@ -41,35 +36,7 @@ export function StaffEntryPortal() {
   )
 
   return (
-    <div className='max-w-4xl mx-auto space-y-8 py-4'>
-      {/* Banner Cổng Nhập Liệu */}
-      <div className='relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-700 via-emerald-700 to-teal-800 p-6 sm:p-8 text-white shadow-sm'>
-        <div className='relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4'>
-          <div className='space-y-2'>
-            <div className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-semibold text-emerald-100 border border-white/20'>
-              <ShieldCheck className='w-3.5 h-3.5' />
-              <span>Chế độ Nhập liệu • Các Tổ Chuyên Môn</span>
-            </div>
-            <h1 className='text-xl sm:text-2xl font-bold tracking-tight'>
-              Cổng Chuẩn Bị Số Liệu Giao Ban
-            </h1>
-            <p className='text-xs sm:text-sm text-emerald-100/90 max-w-xl'>
-              Dành cho các Tổ trưởng (Giám sát, Khử khuẩn, Đồ vải, Chất thải, Nhà sạch) vào điền số liệu của tổ mình và bấm "Lưu nháp" trước giờ họp.
-            </p>
-          </div>
-
-          <Button
-            type='button'
-            onClick={() => setIsUnlockOpen(true)}
-            variant='secondary'
-            className='h-10 px-4 rounded-xl font-bold bg-white/90 hover:bg-white text-teal-900 shadow-sm shrink-0 gap-2 text-xs'
-          >
-            <KeyRound className='w-4 h-4 text-teal-700' />
-            <span>Mở Khóa Lãnh Đạo</span>
-          </Button>
-        </div>
-      </div>
-
+    <div className='max-w-4xl mx-auto py-8'>
       {/* 2 Khối chính: Giao Ban Khoa KSNK & Giao Ban Tổ Nhà Sạch */}
       <div className='grid gap-6 md:grid-cols-2'>
         {/* Card 1: Giao Ban Khoa KSNK */}
@@ -86,9 +53,6 @@ export function StaffEntryPortal() {
             <CardTitle className='text-base font-bold text-slate-900 dark:text-white pt-2'>
               Giao Ban Khoa KSNK
             </CardTitle>
-            <CardDescription className='text-xs'>
-              Nhập chỉ số VST, buồng bệnh, khử khuẩn, đồ vải, rác thải & sự cố nhà vệ sinh.
-            </CardDescription>
           </CardHeader>
 
           <CardContent className='pt-0 space-y-4'>
@@ -116,7 +80,7 @@ export function StaffEntryPortal() {
             ) : (
               <div className='rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-4 text-center space-y-3'>
                 <div className='text-xs text-slate-500'>
-                  Chưa có phiên bản nháp tuần này. Bạn có thể khởi tạo phiên mới để các tổ cùng nhập.
+                  Chưa có phiên tuần này
                 </div>
                 <Button asChild variant='outline' className='w-full font-semibold text-xs h-9 border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300'>
                   <Link to='/giao-ban/new' search={{ type: 'ksnk' }}>
@@ -143,9 +107,6 @@ export function StaffEntryPortal() {
             <CardTitle className='text-base font-bold text-slate-900 dark:text-white pt-2'>
               Giao Ban Tổ Nhà Sạch
             </CardTitle>
-            <CardDescription className='text-xs'>
-              Nhập quân số, danh sách nhân viên vi phạm / xếp loại B và các vấn đề phát sinh.
-            </CardDescription>
           </CardHeader>
 
           <CardContent className='pt-0 space-y-4'>
@@ -173,7 +134,7 @@ export function StaffEntryPortal() {
             ) : (
               <div className='rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-4 text-center space-y-3'>
                 <div className='text-xs text-slate-500'>
-                  Chưa có phiên bản nháp tháng này. Bạn có thể khởi tạo phiên mới để nhập xếp loại.
+                  Chưa có phiên tháng này
                 </div>
                 <Button asChild variant='outline' className='w-full font-semibold text-xs h-9 border-sky-300 text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300'>
                   <Link to='/giao-ban/new' search={{ type: 'nha_sach' }}>
@@ -186,25 +147,6 @@ export function StaffEntryPortal() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Thông tin quy chế nội bộ */}
-      <div className='rounded-2xl border border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40 p-4 sm:p-5 flex items-start gap-3.5'>
-        <div className='w-8 h-8 rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 flex items-center justify-center shrink-0 mt-0.5'>
-          <Info className='w-4 h-4' />
-        </div>
-        <div className='space-y-1 text-xs text-slate-600 dark:text-slate-300'>
-          <div className='font-bold text-slate-900 dark:text-white'>
-            Lưu ý phân quyền & bảo mật số liệu
-          </div>
-          <p className='leading-relaxed'>
-            • Các Tổ trưởng sau khi nhập xong số liệu vui lòng bấm <b>"Lưu nháp"</b>.
-            <br />
-            • Kho lưu trữ các tuần trước, tính năng Xuất file Word và Ký duyệt được bảo vệ bởi <b>Mã PIN của Lãnh đạo</b> để phục vụ phiên họp giao ban chính thức.
-          </p>
-        </div>
-      </div>
-
-      <LeaderUnlockDialog open={isUnlockOpen} onOpenChange={setIsUnlockOpen} />
     </div>
   )
 }
