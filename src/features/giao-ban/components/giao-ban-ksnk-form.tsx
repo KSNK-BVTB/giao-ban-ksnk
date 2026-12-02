@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useNavigate, Link } from '@tanstack/react-router'
 import {
   Save,
@@ -10,9 +10,10 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { GiaoBanKSNK, ToGiamSatData, ToKhuKhuanData, ToDoVaiData, ToXuLyChatThaiData, SignatureData } from '../types'
+import { type GiaoBanKSNK, type ToGiamSatData, type ToKhuKhuanData, type ToDoVaiData, type ToXuLyChatThaiData, type SignatureData } from '../types'
 import { useGiaoBanStore, AUTHORIZED_LEADERS } from '../stores/use-giao-ban-store'
 import { useAuthRoleStore } from '../stores/use-auth-role-store'
+import { mergeKSNKSession } from '../utils/merge-session'
 import { SectionAdminInfo } from './sections/section-admin-info'
 import { SectionToGiamSat } from './sections/section-to-giam-sat'
 import { SectionToKhuKhuan } from './sections/section-to-khu-khuan'
@@ -47,8 +48,9 @@ export function GiaoBanKSNKForm({
   isNew = false,
 }: GiaoBanKSNKFormProps) {
   const navigate = useNavigate()
-  const { addSession, updateSession } = useGiaoBanStore()
+  const { updateSession, createOrMergeKSNKSession, saveKSNKSessionWithDiff } = useGiaoBanStore()
   const { isLeaderUnlocked } = useAuthRoleStore()
+  const [isSaving, setIsSaving] = useState(false)
 
   // 1. Admin Info State
   const [meetingDate, setMeetingDate] = useState(
@@ -176,7 +178,7 @@ export function GiaoBanKSNKForm({
     toast.info('Đã gỡ chữ ký lãnh đạo. Biên bản chuyển về trạng thái Chờ duyệt.')
   }
 
-  // Current session object for printing
+  // Current session object (dùng để hiển thị, in, và so sánh diff)
   const currentSessionData: GiaoBanKSNK = {
     id: initialData?.id || 'preview-id',
     type: 'ksnk',
@@ -198,14 +200,49 @@ export function GiaoBanKSNKForm({
     issues: nhanXet,
     proposals: '',
     signature,
-    createdAt: initialData?.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: initialData?.createdAt || '',
+    updatedAt: initialData?.updatedAt || '',
   }
+
+  // Snapshot gốc lúc mở form hoặc sau mỗi lần đồng bộ thành công
+  const baseSessionRef = useRef<GiaoBanKSNK>(
+    initialData ? { ...initialData } : { ...currentSessionData }
+  )
+
+  const applySessionToForm = (s: GiaoBanKSNK) => {
+    setMeetingDate(s.meetingDate)
+    setWeekNumber(s.weekNumber)
+    setYear(s.year)
+    setSessionCode(s.sessionCode)
+    setHostName(s.hostName)
+    setAttendeesCount(s.attendeesCount)
+    setAbsentCount(s.absentCount)
+    setAbsentNames(s.absentNames || '')
+    setStatus(s.status)
+    setToGiamSat(s.toGiamSat)
+    setToKhuKhuan(s.toKhuKhuan)
+    setToDoVai(s.toDoVai)
+    setToChatThai(s.toChatThai)
+    setNhanXet(s.nhanXet || '')
+    setSignature(s.signature)
+  }
+
+  // Khi Realtime từ Supabase cập nhật initialData, tự động gộp các ô người dùng chưa sửa
+  useEffect(() => {
+    if (isNew || !initialData) return
+    if (initialData.updatedAt === baseSessionRef.current.updatedAt) return
+
+    const mergedView = mergeKSNKSession(baseSessionRef.current, currentSessionData, initialData)
+    applySessionToForm(mergedView)
+    baseSessionRef.current = { ...initialData }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialData, isNew])
 
   // Handle Save
   const isApprovedAndLocked = status === 'approved' && !isLeaderUnlocked
 
-  const handleSave = (newStatus?: GiaoBanKSNK['status']) => {
+  const handleSave = async (newStatus?: GiaoBanKSNK['status']) => {
+    if (isSaving) return
     if (isApprovedAndLocked) {
       toast.error('Biên bản đã được ký duyệt. Chỉ Lãnh đạo mới có quyền sửa đổi!')
       return
@@ -259,22 +296,45 @@ export function GiaoBanKSNKForm({
       issues: nhanXet,
       proposals: '',
       signature: finalSignature,
-      createdAt: initialData?.createdAt || new Date().toISOString(),
+      createdAt: initialData?.createdAt || '',
       updatedAt: new Date().toISOString(),
     }
 
-    if (isNew) {
-      addSession(payload)
-      toast.success(`Đã tạo thành công phiên giao ban ${sessionCode}!`)
-      navigate({ to: '/giao-ban/$id', params: { id: sessionId } })
-    } else {
-      updateSession(sessionId, payload)
-      setStatus(finalStatus)
-      toast.success(
-        finalStatus === 'approved'
-          ? `Đã ký duyệt và hoàn tất biên bản ${sessionCode}!`
-          : `Đã lưu nháp biên bản ${sessionCode}!`
-      )
+    setIsSaving(true)
+    try {
+      if (isNew) {
+        const result = await createOrMergeKSNKSession(baseSessionRef.current, payload)
+        baseSessionRef.current = { ...result.session }
+        if (!result.synced) {
+          toast.warning(
+            'Đã lưu tạm trên máy nhưng chưa đồng bộ được lên máy chủ. Vui lòng kiểm tra mạng và bấm Lưu nháp lại!'
+          )
+        } else if (result.mergedIntoExisting) {
+          toast.info(
+            `Tuần ${result.session.weekNumber} đã được mở trước đó — đã tự động gộp số liệu của bạn vào phiên ${result.session.sessionCode}!`
+          )
+        } else {
+          toast.success(`Đã tạo thành công phiên giao ban ${result.session.sessionCode}!`)
+        }
+        navigate({ to: '/giao-ban/$id', params: { id: result.session.id } })
+      } else {
+        const result = await saveKSNKSessionWithDiff(sessionId, baseSessionRef.current, payload)
+        applySessionToForm(result.session)
+        baseSessionRef.current = { ...result.session }
+        if (!result.synced) {
+          toast.warning(
+            'Đã lưu tạm trên máy nhưng chưa đồng bộ được lên máy chủ. Vui lòng kiểm tra mạng và bấm Lưu nháp lại!'
+          )
+        } else {
+          toast.success(
+            finalStatus === 'approved'
+              ? `Đã ký duyệt và hoàn tất biên bản ${result.session.sessionCode}!`
+              : `Đã lưu nháp biên bản ${result.session.sessionCode}!`
+          )
+        }
+      }
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -332,11 +392,12 @@ export function GiaoBanKSNKForm({
               type='button'
               variant='secondary'
               size='sm'
-              onClick={() => handleSave('draft')}
+              disabled={isSaving}
+              onClick={() => void handleSave('draft')}
               className='h-8 text-xs font-medium rounded-lg px-3'
             >
               <Save className='w-3.5 h-3.5 mr-1.5' />
-              <span>Lưu nháp</span>
+              <span>{isSaving ? 'Đang lưu...' : 'Lưu nháp'}</span>
             </Button>
           )}
 
@@ -345,7 +406,8 @@ export function GiaoBanKSNKForm({
             <Button
               type='button'
               size='sm'
-              onClick={() => handleSave('approved')}
+              disabled={isSaving}
+              onClick={() => void handleSave('approved')}
               className='h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3.5 shadow-xs'
             >
               <Check className='w-3.5 h-3.5 mr-1.5' />

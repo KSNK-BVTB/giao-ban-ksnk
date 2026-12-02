@@ -2,16 +2,20 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import {
   fetchSessionsFromSupabase,
+  fetchSessionByIdFromSupabase,
+  fetchSessionByCodeFromSupabase,
   syncSessionToSupabase,
   deleteSessionFromSupabase,
   isSupabaseConfigured,
 } from '@/lib/supabase'
+import { mergeKSNKSession } from '../utils/merge-session'
 import {
   type GiaoBanSession,
   type GiaoBanKSNK,
   type GiaoBanNhaSach,
   type LeaderPresetSignature,
   type SignatureData,
+  isKSNKSession,
 } from '../types'
 import {
   SIGNATURE_PHAN_THI_MUI,
@@ -230,6 +234,15 @@ interface GiaoBanState {
   fetchSessions: () => Promise<void>
   addSession: (session: GiaoBanSession) => void
   updateSession: (id: string, updated: Partial<GiaoBanSession>) => void
+  createOrMergeKSNKSession: (
+    base: GiaoBanKSNK,
+    current: GiaoBanKSNK
+  ) => Promise<{ synced: boolean; session: GiaoBanKSNK; mergedIntoExisting: boolean }>
+  saveKSNKSessionWithDiff: (
+    id: string,
+    base: GiaoBanKSNK,
+    current: GiaoBanKSNK
+  ) => Promise<{ synced: boolean; session: GiaoBanKSNK }>
   deleteSession: (id: string) => void
   signSession: (id: string, signature: SignatureData) => void
 
@@ -285,6 +298,67 @@ export const useGiaoBanStore = create<GiaoBanState>()(
         if (updatedSession) {
           void syncSessionToSupabase(updatedSession)
         }
+      },
+
+      createOrMergeKSNKSession: async (base, current) => {
+        if (isSupabaseConfigured) {
+          const existing = await fetchSessionByCodeFromSupabase(current.sessionCode)
+          if (existing && isKSNKSession(existing)) {
+            const merged: GiaoBanKSNK = {
+              ...mergeKSNKSession(base, current, existing),
+              id: existing.id,
+              createdAt: existing.createdAt,
+            }
+            set((state) => {
+              const hasLocal = state.sessions.some((s) => s.id === merged.id)
+              return {
+                sessions: hasLocal
+                  ? state.sessions.map((s) => (s.id === merged.id ? merged : s))
+                  : [merged, ...state.sessions],
+              }
+            })
+            const synced = await syncSessionToSupabase(merged)
+            return { synced, session: merged, mergedIntoExisting: true }
+          }
+        }
+
+        const newSession: GiaoBanKSNK = {
+          ...current,
+          id: `gb-ksnk-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }
+        set((state) => ({
+          sessions: [newSession, ...state.sessions],
+        }))
+        const synced = isSupabaseConfigured ? await syncSessionToSupabase(newSession) : true
+        return { synced, session: newSession, mergedIntoExisting: false }
+      },
+
+      saveKSNKSessionWithDiff: async (id, base, current) => {
+        let finalSession: GiaoBanKSNK = {
+          ...current,
+          id,
+          updatedAt: new Date().toISOString(),
+        }
+
+        if (isSupabaseConfigured) {
+          const latest = await fetchSessionByIdFromSupabase(id)
+          if (latest && isKSNKSession(latest)) {
+            finalSession = {
+              ...mergeKSNKSession(base, current, latest),
+              id: latest.id,
+              createdAt: latest.createdAt,
+            }
+          }
+        }
+
+        set((state) => ({
+          sessions: state.sessions.map((s) => (s.id === id ? finalSession : s)),
+        }))
+
+        const synced = isSupabaseConfigured ? await syncSessionToSupabase(finalSession) : true
+        return { synced, session: finalSession }
       },
 
       deleteSession: (id) => {

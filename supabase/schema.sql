@@ -77,6 +77,11 @@ create policy "Allow internal write preset signatures"
   on public.preset_signatures for all
   using (true);
 
+-- Cấp quyền truy cập bảng cho role anon và authenticated (tránh lỗi 401 permission denied)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.giao_ban_sessions to anon, authenticated;
+grant select, insert, update, delete on table public.preset_signatures to anon, authenticated;
+
 -- 4. KÍCH HOẠT REALTIME
 -- Bật tính năng Realtime để khi 1 máy tính của Tổ Giám sát nhập số liệu, 
 -- màn hình máy chiếu phòng giao ban tự động nhảy số theo thời gian thực!

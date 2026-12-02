@@ -112,7 +112,7 @@ export function GiaoBanNhaSachForm({
   )
 
   const [newPersonName, setNewPersonName] = useState('')
-  const [newPersonScore, setNewPersonScore] = useState<number>(75)
+  const [newPersonScore, setNewPersonScore] = useState<string>('75')
   const [newPersonReason, setNewPersonReason] = useState('')
 
   const handleAddRankBPerson = () => {
@@ -125,17 +125,19 @@ export function GiaoBanNhaSachForm({
       return
     }
 
+    const parsedScore = parseFloat(newPersonScore.replace(',', '.'))
+
     const newItem: RankBItem = {
       id: `rb-${Date.now()}`,
       fullName: newPersonName.trim(),
-      score: newPersonScore || 70,
+      score: Number.isFinite(parsedScore) ? parsedScore : 70,
       rank: 'B',
       reason: newPersonReason.trim(),
     }
 
     setRankingListB([...rankingListB, newItem])
     setNewPersonName('')
-    setNewPersonScore(75)
+    setNewPersonScore('75')
     setNewPersonReason('')
     toast.success(`Đã thêm ${newItem.fullName} vào danh sách loại B`)
   }
@@ -487,11 +489,17 @@ export function GiaoBanNhaSachForm({
             </div>
             <div className='sm:col-span-2'>
               <Input
-                type='number'
-                placeholder='Điểm (70-79)'
-                value={newPersonScore || ''}
-                onChange={(e) => setNewPersonScore(parseInt(e.target.value) || 0)}
-                className='h-10 text-xs font-bold text-center border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                type='text'
+                inputMode='decimal'
+                placeholder='Điểm (vd: 99,5)'
+                value={newPersonScore}
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (/^[0-9]*[.,]?[0-9]*$/.test(val)) {
+                    setNewPersonScore(val)
+                  }
+                }}
+                className='h-11 sm:h-10 text-base sm:text-sm font-bold text-center border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
               />
             </div>
             <div className='sm:col-span-4'>

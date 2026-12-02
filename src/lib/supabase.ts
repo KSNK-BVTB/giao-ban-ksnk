@@ -122,6 +122,46 @@ export async function fetchSessionsFromSupabase(): Promise<GiaoBanSession[] | nu
 }
 
 /**
+ * Tải một phiên giao ban theo ID từ Supabase
+ */
+export async function fetchSessionByIdFromSupabase(sessionId: string): Promise<GiaoBanSession | null> {
+  if (!supabase) return null
+
+  try {
+    const { data, error } = await supabase
+      .from('giao_ban_sessions')
+      .select('*')
+      .eq('id', sessionId)
+      .maybeSingle()
+
+    if (error || !data) return null
+    return mapRowToSession(data as SupabaseSessionRow)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Tải một phiên giao ban theo mã phiên (sessionCode) từ Supabase để chống tạo trùng tuần
+ */
+export async function fetchSessionByCodeFromSupabase(sessionCode: string): Promise<GiaoBanSession | null> {
+  if (!supabase) return null
+
+  try {
+    const { data, error } = await supabase
+      .from('giao_ban_sessions')
+      .select('*')
+      .eq('session_code', sessionCode)
+      .maybeSingle()
+
+    if (error || !data) return null
+    return mapRowToSession(data as SupabaseSessionRow)
+  } catch {
+    return null
+  }
+}
+
+/**
  * Đồng bộ một phiên giao ban lên Supabase (nếu đã cấu hình)
  */
 export async function syncSessionToSupabase(session: GiaoBanSession): Promise<boolean> {
