@@ -7,11 +7,6 @@ interface GiaoBanPrintViewProps {
   onClose: () => void
 }
 
-function formatVND(amount: number): string {
-  if (!amount || isNaN(amount)) return '0 đ'
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
-}
-
 function formatDateVN(dateStr: string): { day: string; month: string; year: string } {
   try {
     const d = new Date(dateStr)
@@ -267,14 +262,6 @@ export function GiaoBanPrintView({ session, onClose }: GiaoBanPrintViewProps) {
                 <td className='border border-black p-1 text-center'>Cuộn/Gói</td>
                 <td className='border border-black p-1 text-center font-semibold'>{session.toDoVai.giayPhatRa}</td>
                 <td className='border border-black p-1 text-center'>Cấp phát định kỳ</td>
-              </tr>
-              <tr>
-                <td className='border border-black p-1 text-center'>-</td>
-                <td className='border border-black p-1'>Số tiền giặt đồ dịch vụ thu được</td>
-                <td className='border border-black p-1 text-center'>VNĐ</td>
-                <td className='border border-black p-1 text-center font-bold' colSpan={2}>
-                  {formatVND(session.toDoVai.tienGiatDichVu)}
-                </td>
               </tr>
               {session.toDoVai.otherIssues && (
                 <tr className='italic text-slate-700 bg-slate-50/40'>

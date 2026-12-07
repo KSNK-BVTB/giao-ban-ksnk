@@ -55,7 +55,7 @@ export interface ToKhuKhuanData {
 export interface ToDoVaiData {
   javenLit: number
   giayPhatRa: number
-  tienGiatDichVu: number // VNĐ
+  tienGiatDichVu?: number // Đã bỏ khỏi form, giữ optional để tương thích dữ liệu cũ
   otherIssues?: string // Các vấn đề khác trong tuần của tổ
 }
 

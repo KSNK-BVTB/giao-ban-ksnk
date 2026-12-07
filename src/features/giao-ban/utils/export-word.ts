@@ -1,10 +1,5 @@
 import { GiaoBanKSNK, GiaoBanNhaSach } from '../types'
 
-function formatVND(amount: number): string {
-  if (!amount || isNaN(amount)) return '0 đ'
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
-}
-
 function formatDateParts(dateStr: string): { day: string; month: string; year: string } {
   try {
     const parts = dateStr.split('T')[0].split('-')
@@ -296,12 +291,6 @@ export function exportGiaoBanKSNKToWord(session: GiaoBanKSNK) {
               <td style="text-align: center;">Cuộn/Gói</td>
               <td style="text-align: center; font-weight: bold;">${session.toDoVai.giayPhatRa}</td>
               <td style="text-align: center;">Định kỳ</td>
-            </tr>
-            <tr>
-              <td style="text-align: center;">-</td>
-              <td>Doanh thu giặt đồ dịch vụ</td>
-              <td style="text-align: center;">VNĐ</td>
-              <td style="text-align: center; font-weight: bold;" colspan="2">${formatVND(session.toDoVai.tienGiatDichVu)}</td>
             </tr>
             ${
               session.toDoVai.otherIssues
