@@ -98,7 +98,7 @@ export function GiaoBanKSNKForm({
     }
   }
 
-  const [attendeesCount, setAttendeesCount] = useState(initialData?.attendeesCount || 19)
+  const [attendeesCount, setAttendeesCount] = useState(initialData?.attendeesCount ?? 0)
   const [absentCount, setAbsentCount] = useState(initialData?.absentCount || 0)
   const [absentNames, setAbsentNames] = useState(initialData?.absentNames || '')
   const [status, setStatus] = useState<GiaoBanKSNK['status']>(initialData?.status || 'draft')
@@ -440,6 +440,7 @@ export function GiaoBanKSNKForm({
             setAbsentCount={setAbsentCount}
             absentNames={absentNames}
             setAbsentNames={setAbsentNames}
+            isLeaderUnlocked={isLeaderUnlocked}
           />
         </div>
 
