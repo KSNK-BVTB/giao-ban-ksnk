@@ -19,7 +19,14 @@ if defined RAW_MSG for /f "tokens=* delims= " %%a in ("%RAW_MSG%") do set "MSG=%
 if not defined MSG set "MSG=cap nhat web %date% %time:~0,5%"
 
 echo.
-echo [1/3] Dang chuan bi file...
+echo [1/3] Dang kiem tra file nhay cam va chuan bi file...
+git ls-files --others --exclude-standard | findstr /I /R "^\.env \.key$ ^Chu-ky/" >nul 2>&1
+if %errorlevel%==0 (
+    echo [CANH BAO] Phat hien file nhay cam ^(.env / *.key / Chu-ky/^) chua duoc loai tru!
+    echo Hay kiem tra lai .gitignore truoc khi day len GitHub.
+    pause
+    exit /b 1
+)
 git add -A
 if errorlevel 1 (
     echo [LOI] Khong the chuan bi file ^(git add^). Vui long kiem tra lai!

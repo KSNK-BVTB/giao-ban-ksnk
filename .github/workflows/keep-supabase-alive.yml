@@ -16,8 +16,8 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "Secrets VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY chưa được cấu hình, bỏ qua."
-            exit 0
+            echo "::error::Thiếu GitHub Secrets VITE_SUPABASE_URL hoặc VITE_SUPABASE_ANON_KEY — Supabase Free có thể tự tạm dừng sau 7 ngày không hoạt động!"
+            exit 1
           fi
           curl -fsS "${SUPABASE_URL}/rest/v1/giao_ban_sessions?select=id&limit=1" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \

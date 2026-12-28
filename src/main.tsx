@@ -8,7 +8,6 @@ import {
 } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { useAuthPasscodeStore } from '@/features/giao-ban/stores/use-auth-passcode-store'
 import { handleServerError } from '@/lib/handle-server-error'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
@@ -53,7 +52,6 @@ const queryClient = new QueryClient({
       if (error instanceof AxiosError) {
         if (error.response?.status === 401) {
           toast.error('Hết phiên làm việc!')
-          useAuthPasscodeStore.getState().logout()
         }
         if (error.response?.status === 500) {
           toast.error('Internal Server Error!')

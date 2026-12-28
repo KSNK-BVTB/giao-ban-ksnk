@@ -7,13 +7,50 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  RotateCcw,
+  AlertTriangle,
+  History,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { type GiaoBanKSNK, type ToGiamSatData, type ToKhuKhuanData, type ToDoVaiData, type ToXuLyChatThaiData, type SignatureData } from '../types'
+import {
+  type GiaoBanKSNK,
+  type ToGiamSatData,
+  type ToKhuKhuanData,
+  type ToDoVaiData,
+  type ToXuLyChatThaiData,
+  type SignatureData,
+} from '../types'
 import { useGiaoBanStore, AUTHORIZED_LEADERS } from '../stores/use-giao-ban-store'
 import { useAuthRoleStore } from '../stores/use-auth-role-store'
-import { mergeKSNKSession } from '../utils/merge-session'
+import {
+  buildDraftKey,
+  prepareSessionForDraft,
+  restoreSessionFromDraft,
+  useFormDraftGuard,
+  useUnsavedNavigationBlocker,
+} from '../hooks/use-form-draft-guard'
+import {
+  DraftRestoreBanner,
+  DraftStatusBadge,
+  UnsavedChangesDialog,
+} from './draft-guard-ui'
+import { ConflictDialog } from './conflict-dialog'
+import { AuditLogDialog } from './audit-log-dialog'
+import {
+  type FieldConflict,
+  mergeKSNKSessionWithConflicts,
+} from '../utils/merge-session'
 import { SectionAdminInfo } from './sections/section-admin-info'
 import { SectionToGiamSat } from './sections/section-to-giam-sat'
 import { SectionToKhuKhuan } from './sections/section-to-khu-khuan'
@@ -22,53 +59,60 @@ import { SectionToChatThai } from './sections/section-to-chat-thai'
 import { SectionNhanXet } from './sections/section-nhan-xet'
 import { SignatureManager } from './signature-manager'
 import { exportGiaoBanKSNKToWord } from '../utils/export-word'
+import {
+  formatKSNKSessionCode,
+  getISOWeekAndYear,
+  getTodayVN,
+} from '../utils/date-utils'
+import { validateKSNKSession } from '../utils/validation'
 
 interface GiaoBanKSNKFormProps {
   initialData?: GiaoBanKSNK
   isNew?: boolean
+  deletedOnServer?: boolean
 }
 
-function getWeekAndYear(dateStr: string): { week: number; year: number } {
-  const d = new Date(dateStr)
-  if (isNaN(d.getTime())) return { week: 1, year: new Date().getFullYear() }
-  const target = new Date(d.valueOf())
-  const dayNr = (d.getDay() + 6) % 7
-  target.setDate(target.getDate() - dayNr + 3)
-  const firstThursday = target.valueOf()
-  target.setMonth(0, 1)
-  if (target.getDay() !== 4) {
-    target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7)
-  }
-  const week = 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000)
-  return { week, year: d.getFullYear() }
+interface ConflictState {
+  conflicts: FieldConflict[]
+  remote: GiaoBanKSNK
+  targetId: string
+  pendingStatus: GiaoBanKSNK['status'] | null
+  allowDowngradeApproved?: boolean
 }
 
 export function GiaoBanKSNKForm({
   initialData,
   isNew = false,
+  deletedOnServer = false,
 }: GiaoBanKSNKFormProps) {
   const navigate = useNavigate()
-  const { updateSession, createOrMergeKSNKSession, saveKSNKSessionWithDiff } = useGiaoBanStore()
-  const { isLeaderUnlocked } = useAuthRoleStore()
+  const { createOrMergeKSNKSession, saveKSNKSessionWithDiff } = useGiaoBanStore()
+  const { isLeaderUnlocked, lockLeader } = useAuthRoleStore()
   const [isSaving, setIsSaving] = useState(false)
+  const [reopenConfirmOpen, setReopenConfirmOpen] = useState(false)
+  const [auditOpen, setAuditOpen] = useState(false)
+  const [conflictState, setConflictState] = useState<ConflictState | null>(null)
+  const bypassBlockerRef = useRef(false)
 
-  // 1. Admin Info State
+  // 1. Admin Info State (dùng múi giờ Việt Nam và năm theo tuần ISO-8601)
   const [meetingDate, setMeetingDate] = useState(
-    initialData?.meetingDate || new Date().toISOString().split('T')[0]
+    () => initialData?.meetingDate || getTodayVN()
   )
-  const initialDateCalc = getWeekAndYear(initialData?.meetingDate || new Date().toISOString().split('T')[0])
+  const [initialDateCalc] = useState(() =>
+    getISOWeekAndYear(initialData?.meetingDate || getTodayVN())
+  )
   const [weekNumber, setWeekNumber] = useState(initialData?.weekNumber || initialDateCalc.week)
   const [year, setYear] = useState(initialData?.year || initialDateCalc.year)
   const [sessionCode, setSessionCode] = useState(
-    initialData?.sessionCode || `GB-KSNK-${initialDateCalc.year}-W${initialDateCalc.week}`
+    initialData?.sessionCode || formatKSNKSessionCode(initialDateCalc.year, initialDateCalc.week)
   )
 
   const handleMeetingDateChange = (newDate: string) => {
     setMeetingDate(newDate)
-    const { week, year: y } = getWeekAndYear(newDate)
+    const { week, year: y } = getISOWeekAndYear(newDate)
     setWeekNumber(week)
     setYear(y)
-    setSessionCode(`GB-KSNK-${y}-W${week}`)
+    setSessionCode(formatKSNKSessionCode(y, week))
   }
 
   // Người chủ trì: để trống nếu tạo mới hoặc chưa chọn
@@ -152,30 +196,18 @@ export function GiaoBanKSNKForm({
       ''
   )
 
-  // Handle Signature changes
+  // Chỉ cập nhật state cục bộ của form khi đổi file chữ ký (chỉ lưu máy chủ khi bấm Lưu)
   const handleSign = (newSig: SignatureData) => {
     setSignature(newSig)
-    setStatus('approved')
-
-    if (initialData?.id) {
-      updateSession(initialData.id, {
-        signature: newSig,
-        status: 'approved',
-      })
-    }
   }
 
   const handleRemoveSign = () => {
-    setSignature(undefined)
-    setStatus('pending_approval')
-
-    if (initialData?.id) {
-      updateSession(initialData.id, {
-        signature: undefined,
-        status: 'pending_approval',
-      })
+    if (status === 'approved') {
+      void handleSave('draft', { allowDowngradeApproved: true, clearSignature: true })
+    } else {
+      setSignature(undefined)
+      toast.info('Đã gỡ chữ ký xem trước. Bấm "Lưu nháp" để lưu thay đổi.')
     }
-    toast.info('Đã gỡ chữ ký lãnh đạo. Biên bản chuyển về trạng thái Chờ duyệt.')
   }
 
   // Current session object (dùng để hiển thị, in, và so sánh diff)
@@ -208,6 +240,15 @@ export function GiaoBanKSNKForm({
   const baseSessionRef = useRef<GiaoBanKSNK>(
     initialData ? { ...initialData } : { ...currentSessionData }
   )
+  const [baseSnapshot, setBaseSnapshot] = useState<GiaoBanKSNK>(() => ({
+    ...currentSessionData,
+  }))
+
+  const syncBaseSnapshot = (nextBase: GiaoBanKSNK) => {
+    const copy = { ...nextBase }
+    baseSessionRef.current = copy
+    setBaseSnapshot(copy)
+  }
 
   const applySessionToForm = (s: GiaoBanKSNK) => {
     setMeetingDate(s.meetingDate)
@@ -227,21 +268,104 @@ export function GiaoBanKSNKForm({
     setSignature(s.signature)
   }
 
-  // Khi Realtime từ Supabase cập nhật initialData, tự động gộp các ô người dùng chưa sửa
-  useEffect(() => {
-    if (isNew || !initialData) return
-    if (initialData.updatedAt === baseSessionRef.current.updatedAt) return
-
-    const mergedView = mergeKSNKSession(baseSessionRef.current, currentSessionData, initialData)
-    applySessionToForm(mergedView)
-    baseSessionRef.current = { ...initialData }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialData, isNew])
-
-  // Handle Save
+  // Handle Save guard
   const isApprovedAndLocked = status === 'approved' && !isLeaderUnlocked
 
-  const handleSave = async (newStatus?: GiaoBanKSNK['status']) => {
+  const draftKey = buildDraftKey('ksnk', isNew ? 'new' : initialData?.id)
+  const {
+    isDirty,
+    draftStatus,
+    draftSavedAt,
+    pendingDraft,
+    flushDraft,
+    clearDraft,
+    consumePendingDraft,
+    dismissPendingDraft,
+  } = useFormDraftGuard<GiaoBanKSNK>({
+    draftKey,
+    currentData: currentSessionData,
+    baseData: baseSnapshot,
+    enabled: !isApprovedAndLocked,
+    prepareForStorage: prepareSessionForDraft,
+    restoreFromStorage: restoreSessionFromDraft,
+  })
+
+  const blocker = useUnsavedNavigationBlocker(isDirty && !isApprovedAndLocked, bypassBlockerRef)
+
+  const handleRestoreDraft = () => {
+    const restored = consumePendingDraft()
+    if (restored) {
+      applySessionToForm(restored)
+      toast.success('Đã khôi phục bản nháp chưa lưu trên máy!')
+    }
+  }
+
+  const handleDismissDraft = () => {
+    dismissPendingDraft()
+    toast.info('Đã bỏ qua bản nháp cục bộ.')
+  }
+
+  // Khi Realtime từ Supabase cập nhật initialData, tự động gộp ô chưa sửa và cảnh báo nếu xung đột
+  useEffect(() => {
+    if (isNew || !initialData || deletedOnServer) return
+    if (initialData.updatedAt === baseSessionRef.current.updatedAt) return
+
+    // Nếu máy khác vừa ký duyệt trong khi Nhân viên đang gõ dở -> lưu tạm để không mất chữ
+    if (
+      baseSessionRef.current.status !== 'approved' &&
+      initialData.status === 'approved' &&
+      !isLeaderUnlocked &&
+      isDirty
+    ) {
+      flushDraft()
+      toast.warning(
+        'Biên bản này vừa được Lãnh đạo ký duyệt. Nội dung chưa lưu của bạn đã được lưu tạm trên máy!'
+      )
+    }
+
+    const { merged, conflicts } = mergeKSNKSessionWithConflicts(
+      baseSessionRef.current,
+      currentSessionData,
+      initialData
+    )
+
+    if (conflicts.length > 0) {
+      setConflictState({
+        conflicts,
+        remote: initialData,
+        targetId: initialData.id,
+        pendingStatus: null,
+      })
+      return
+    }
+
+    applySessionToForm(merged)
+    syncBaseSnapshot(initialData)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialData, isNew, deletedOnServer])
+
+  const showApprovedToastWithLock = (code: string, isUpdate: boolean) => {
+    toast.success(
+      isUpdate
+        ? `Đã cập nhật biên bản đã duyệt ${code}!`
+        : `Đã ký duyệt và hoàn tất biên bản ${code}!`,
+      {
+        duration: 8000,
+        action: {
+          label: 'Khóa Lãnh Đạo ngay',
+          onClick: () => {
+            lockLeader()
+            toast.info('Đã khóa quyền Lãnh đạo. Hệ thống trở về Chế độ Nhân viên.')
+          },
+        },
+      }
+    )
+  }
+
+  const handleSave = async (
+    newStatus?: GiaoBanKSNK['status'],
+    opts: { allowDowngradeApproved?: boolean; forceOverwrite?: boolean; clearSignature?: boolean } = {}
+  ) => {
     if (isSaving) return
     if (isApprovedAndLocked) {
       toast.error('Biên bản đã được ký duyệt. Chỉ Lãnh đạo mới có quyền sửa đổi!')
@@ -253,26 +377,35 @@ export function GiaoBanKSNKForm({
       return
     }
 
-    if (newStatus === 'approved' && !hostName.trim()) {
-      toast.error('Vui lòng chọn Người chủ trì phiên họp trước khi hoàn tất & ký duyệt!')
+    const finalStatus = newStatus || status
+
+    const validation = validateKSNKSession(
+      { ...currentSessionData, sessionCode: sessionCode.trim(), status: finalStatus },
+      finalStatus === 'approved' ? 'approve' : 'draft'
+    )
+    if (validation.errors.length > 0) {
+      toast.error(validation.errors[0])
       return
     }
+    if (validation.warnings.length > 0) {
+      toast.warning(`Lưu ý: ${validation.warnings[0]}`)
+    }
 
-    const finalStatus = newStatus || status
     const sessionId = initialData?.id || `gb-ksnk-${Date.now()}`
 
-    // Đảm bảo có chữ ký khi duyệt
-    let finalSignature = signature
+    let finalSignature = opts.clearSignature ? undefined : signature
     if (finalStatus === 'approved' && !finalSignature && hostName.trim()) {
-      const leader = AUTHORIZED_LEADERS.find((l) => l.name === hostName) || AUTHORIZED_LEADERS[0]
-      finalSignature = {
-        signedBy: leader.name,
-        roleTitle: leader.roleTitle,
-        signatureDataUrl: leader.signatureDataUrl,
-        signatureType: 'preset',
-        signedAt: new Date().toISOString(),
+      const leader = AUTHORIZED_LEADERS.find((l) => l.name === hostName)
+      if (leader) {
+        finalSignature = {
+          signedBy: leader.name,
+          roleTitle: leader.roleTitle,
+          signatureDataUrl: leader.signatureDataUrl,
+          signatureType: 'preset',
+          signedAt: new Date().toISOString(),
+        }
+        setSignature(finalSignature)
       }
-      setSignature(finalSignature)
     }
 
     const payload: GiaoBanKSNK = {
@@ -302,36 +435,136 @@ export function GiaoBanKSNKForm({
 
     setIsSaving(true)
     try {
-      if (isNew) {
+      if (isNew && !opts.forceOverwrite) {
         const result = await createOrMergeKSNKSession(baseSessionRef.current, payload)
-        baseSessionRef.current = { ...result.session }
+        if (result.blockedByTrash) {
+          toast.error(result.error || 'Mã phiên này đang nằm trong Thùng rác.')
+          return
+        }
+        if (result.conflicts.length > 0) {
+          setConflictState({
+            conflicts: result.conflicts,
+            remote: result.latestRemote || result.session,
+            targetId: (result.latestRemote || result.session).id,
+            pendingStatus: finalStatus,
+            allowDowngradeApproved: opts.allowDowngradeApproved,
+          })
+          return
+        }
+
+        syncBaseSnapshot(result.session)
+        clearDraft()
         if (!result.synced) {
           toast.warning(
-            'Đã lưu tạm trên máy nhưng chưa đồng bộ được lên máy chủ. Vui lòng kiểm tra mạng và bấm Lưu nháp lại!'
+            `Đã lưu tạm trên máy nhưng chưa đồng bộ được lên máy chủ${result.error ? ` (${result.error})` : ''}. Hệ thống sẽ tự đồng bộ lại khi có mạng!`
           )
         } else if (result.mergedIntoExisting) {
           toast.info(
             `Tuần ${result.session.weekNumber} đã được mở trước đó — đã tự động gộp số liệu của bạn vào phiên ${result.session.sessionCode}!`
           )
+        } else if (finalStatus === 'approved' && isLeaderUnlocked) {
+          showApprovedToastWithLock(result.session.sessionCode, false)
         } else {
           toast.success(`Đã tạo thành công phiên giao ban ${result.session.sessionCode}!`)
         }
+        bypassBlockerRef.current = true
         navigate({ to: '/giao-ban/$id', params: { id: result.session.id } })
       } else {
-        const result = await saveKSNKSessionWithDiff(sessionId, baseSessionRef.current, payload)
+        const wasApproved = status === 'approved'
+        const result = await saveKSNKSessionWithDiff(
+          sessionId,
+          baseSessionRef.current,
+          payload,
+          {
+            allowDowngradeApproved: opts.allowDowngradeApproved,
+            forceOverwrite: opts.forceOverwrite,
+          }
+        )
+
+        if (result.conflicts.length > 0 && result.latestRemote) {
+          setConflictState({
+            conflicts: result.conflicts,
+            remote: result.latestRemote,
+            targetId: result.latestRemote.id,
+            pendingStatus: finalStatus,
+            allowDowngradeApproved: opts.allowDowngradeApproved,
+          })
+          return
+        }
+
         applySessionToForm(result.session)
-        baseSessionRef.current = { ...result.session }
+        syncBaseSnapshot(result.session)
+        clearDraft()
         if (!result.synced) {
           toast.warning(
-            'Đã lưu tạm trên máy nhưng chưa đồng bộ được lên máy chủ. Vui lòng kiểm tra mạng và bấm Lưu nháp lại!'
+            `Đã lưu tạm trên máy nhưng chưa đồng bộ được lên máy chủ${result.error ? ` (${result.error})` : ''}. Hệ thống sẽ tự đồng bộ lại khi có mạng!`
           )
+        } else if (finalStatus === 'approved' && isLeaderUnlocked) {
+          showApprovedToastWithLock(result.session.sessionCode, wasApproved)
+        } else if (opts.allowDowngradeApproved) {
+          toast.info(`Đã mở lại bản nháp cho phiên ${result.session.sessionCode}.`)
         } else {
-          toast.success(
-            finalStatus === 'approved'
-              ? `Đã ký duyệt và hoàn tất biên bản ${result.session.sessionCode}!`
-              : `Đã lưu nháp biên bản ${result.session.sessionCode}!`
-          )
+          toast.success(`Đã lưu nháp biên bản ${result.session.sessionCode}!`)
         }
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleUseRemoteConflict = () => {
+    if (!conflictState) return
+    applySessionToForm(conflictState.remote)
+    syncBaseSnapshot(conflictState.remote)
+    clearDraft()
+    setConflictState(null)
+    toast.info('Đã cập nhật theo bản mới nhất trên máy chủ.')
+  }
+
+  const handleKeepLocalConflict = async () => {
+    if (!conflictState) return
+    const { targetId, pendingStatus, allowDowngradeApproved, remote } = conflictState
+    setConflictState(null)
+
+    // Gộp giữ nguyên mọi ô KHÔNG xung đột từ máy chủ, chỉ ưu tiên bản local ở đúng các ô xung đột
+    const { merged } = mergeKSNKSessionWithConflicts(
+      baseSessionRef.current,
+      currentSessionData,
+      remote,
+      { allowDowngradeApproved }
+    )
+
+    if (pendingStatus === null) {
+      applySessionToForm(merged)
+      syncBaseSnapshot(remote)
+      toast.info('Đã giữ số liệu bạn sửa và gộp thêm các mục khác từ máy chủ. Hãy bấm Lưu khi sẵn sàng.')
+      return
+    }
+
+    setIsSaving(true)
+    try {
+      const payload: GiaoBanKSNK = {
+        ...merged,
+        id: targetId,
+        createdAt: remote.createdAt,
+        status: pendingStatus,
+        updatedAt: new Date().toISOString(),
+      }
+      const result = await saveKSNKSessionWithDiff(targetId, baseSessionRef.current, payload, {
+        allowDowngradeApproved,
+        forceOverwrite: true,
+      })
+      applySessionToForm(result.session)
+      syncBaseSnapshot(result.session)
+      clearDraft()
+      if (result.synced) {
+        toast.success('Đã giữ lựa chọn của bạn và gộp đầy đủ các mục khác từ máy chủ!')
+      } else {
+        toast.warning('Đã lưu tạm bản của bạn trên máy, sẽ đồng bộ khi có mạng.')
+      }
+      if (isNew) {
+        bypassBlockerRef.current = true
+        navigate({ to: '/giao-ban/$id', params: { id: result.session.id } })
       }
     } finally {
       setIsSaving(false)
@@ -363,12 +596,31 @@ export function GiaoBanKSNKForm({
                   <Clock className='w-3 h-3' /> Chờ duyệt
                 </span>
               )}
+              <DraftStatusBadge
+                status={draftStatus}
+                savedAt={draftSavedAt}
+                hidden={isApprovedAndLocked}
+              />
             </div>
           </div>
         </div>
 
         {/* Actions Bar */}
         <div className='flex items-center gap-1.5 sm:gap-2 shrink-0'>
+          {isLeaderUnlocked && !isNew && initialData?.id && (
+            <Button
+              type='button'
+              variant='ghost'
+              size='sm'
+              onClick={() => setAuditOpen(true)}
+              className='h-8 text-xs font-medium rounded-lg px-2 text-slate-600 dark:text-slate-300'
+              title='Xem lịch sử thay đổi biên bản'
+            >
+              <History className='w-3.5 h-3.5 sm:mr-1' />
+              <span className='hidden md:inline'>Lịch sử</span>
+            </Button>
+          )}
+
           {/* Nút Xuất file Word: Chỉ Lãnh đạo mới thấy */}
           {isLeaderUnlocked && (
             <Button
@@ -382,12 +634,13 @@ export function GiaoBanKSNKForm({
               className='h-8 text-xs font-semibold rounded-lg px-3 text-teal-800 border-teal-300 hover:bg-teal-50 dark:text-teal-300 dark:border-teal-700'
             >
               <FileDown className='w-3.5 h-3.5 mr-1.5 text-teal-700 dark:text-teal-400' />
-              <span>Xuất file Word</span>
+              <span className='hidden sm:inline'>Xuất file Word</span>
+              <span className='sm:hidden'>Word</span>
             </Button>
           )}
 
-          {/* Nút Lưu nháp: Nhân viên & Lãnh đạo đều bấm được khi chưa chốt */}
-          {!isApprovedAndLocked && (
+          {/* Nút Lưu nháp: chỉ hiện khi chưa ký duyệt (tránh Lãnh đạo bấm nhầm hạ trạng thái approved -> draft) */}
+          {!isApprovedAndLocked && status !== 'approved' && (
             <Button
               type='button'
               variant='secondary'
@@ -401,7 +654,23 @@ export function GiaoBanKSNKForm({
             </Button>
           )}
 
-          {/* Nút Lưu & Hoàn tất: Chỉ Lãnh đạo mới có quyền ký duyệt */}
+          {/* Nút Mở lại bản nháp: chỉ hiện khi biên bản đã ký duyệt và đang mở khóa Lãnh đạo */}
+          {isLeaderUnlocked && status === 'approved' && (
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={isSaving}
+              onClick={() => setReopenConfirmOpen(true)}
+              className='h-8 text-xs font-medium rounded-lg px-2.5 border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300'
+              title='Gỡ chữ ký và mở lại bản nháp để nhân viên nhập tiếp'
+            >
+              <RotateCcw className='w-3.5 h-3.5 sm:mr-1.5' />
+              <span className='hidden sm:inline'>Mở lại nháp</span>
+            </Button>
+          )}
+
+          {/* Nút Lưu & Hoàn tất / Lưu cập nhật: Chỉ Lãnh đạo */}
           {isLeaderUnlocked && (
             <Button
               type='button'
@@ -411,115 +680,203 @@ export function GiaoBanKSNKForm({
               className='h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3.5 shadow-xs'
             >
               <Check className='w-3.5 h-3.5 mr-1.5' />
-              <span>Lưu & Hoàn tất</span>
+              <span>{status === 'approved' ? 'Lưu cập nhật' : 'Lưu & Hoàn tất'}</span>
             </Button>
           )}
         </div>
       </div>
 
+      {/* Cảnh báo nếu phiên bị xóa từ thiết bị khác trong lúc đang mở */}
+      {deletedOnServer && (
+        <div className='rounded-xl border border-rose-300 bg-rose-50/90 dark:border-rose-900 dark:bg-rose-950/40 p-3.5 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2 shadow-2xs'>
+          <AlertTriangle className='w-4 h-4 text-rose-600 shrink-0 mt-0.5' />
+          <span>
+            Biên bản này vừa bị xóa trên máy chủ từ thiết bị khác. Toàn bộ số liệu đang hiển thị vẫn được giữ nguyên trên màn hình — bạn có thể bấm <strong>Lưu</strong> để tạo lại nếu cần.
+          </span>
+        </div>
+      )}
+
+      {/* Banner khôi phục bản nháp cục bộ nếu có */}
+      {pendingDraft && !isApprovedAndLocked && (
+        <DraftRestoreBanner
+          savedAt={pendingDraft.savedAt}
+          onRestore={handleRestoreDraft}
+          onDismiss={handleDismissDraft}
+        />
+      )}
+
       {/* Cảnh báo chỉ đọc nếu biên bản đã ký duyệt và đang ở chế độ Nhân viên */}
       {isApprovedAndLocked && (
         <div className='rounded-xl border border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/50 dark:bg-emerald-950/30 p-3.5 text-xs text-emerald-900 dark:text-emerald-300 flex items-center gap-2 shadow-2xs'>
           <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0' />
-          <span>Biên bản này đã được Lãnh đạo ký duyệt hoàn tất. Ở chế độ Nhân viên, dữ liệu chỉ có thể xem, không thể thay đổi.</span>
+          <span>
+            Biên bản này đã được Lãnh đạo ký duyệt hoàn tất. Ở chế độ Nhân viên, mọi ô nhập đã được khóa chỉ đọc.
+          </span>
         </div>
       )}
 
-      {/* Main Continuous Document Sheet */}
-      <div className='bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-6 sm:p-10 divide-y divide-slate-200/80 dark:divide-slate-800 space-y-8'>
-        {/* I. Thông tin phiên họp */}
-        <div className='pt-8 first:pt-0'>
-          <SectionAdminInfo
-            meetingDate={meetingDate}
-            setMeetingDate={handleMeetingDateChange}
-            hostName={hostName}
-            setHostName={handleHostChange}
-            attendeesCount={attendeesCount}
-            setAttendeesCount={setAttendeesCount}
-            absentCount={absentCount}
-            setAbsentCount={setAbsentCount}
-            absentNames={absentNames}
-            setAbsentNames={setAbsentNames}
-            isLeaderUnlocked={isLeaderUnlocked}
-          />
-        </div>
+      {/* Main Continuous Document Sheet (fieldset disabled khóa cứng toàn bộ input khi Nhân viên xem bản đã ký) */}
+      <div className='bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-6 sm:p-10'>
+        <fieldset
+          disabled={isApprovedAndLocked}
+          className='block min-w-0 border-0 p-0 m-0 divide-y divide-slate-200/80 dark:divide-slate-800 space-y-8'
+        >
+          {/* I. Thông tin phiên họp */}
+          <div className='pt-8 first:pt-0'>
+            <SectionAdminInfo
+              meetingDate={meetingDate}
+              setMeetingDate={handleMeetingDateChange}
+              hostName={hostName}
+              setHostName={handleHostChange}
+              attendeesCount={attendeesCount}
+              setAttendeesCount={setAttendeesCount}
+              absentCount={absentCount}
+              setAbsentCount={setAbsentCount}
+              absentNames={absentNames}
+              setAbsentNames={setAbsentNames}
+              isLeaderUnlocked={isLeaderUnlocked}
+            />
+          </div>
 
-        {/* II. Tổ Giám sát */}
-        <div className='pt-8 first:pt-0'>
-          <SectionToGiamSat data={toGiamSat} onChange={setToGiamSat} />
-        </div>
+          {/* II. Tổ Giám sát */}
+          <div className='pt-8 first:pt-0'>
+            <SectionToGiamSat data={toGiamSat} onChange={setToGiamSat} />
+          </div>
 
-        {/* III. Tổ Khử khuẩn – Tiệt khuẩn */}
-        <div className='pt-8 first:pt-0'>
-          <SectionToKhuKhuan data={toKhuKhuan} onChange={setToKhuKhuan} />
-        </div>
+          {/* III. Tổ Khử khuẩn – Tiệt khuẩn */}
+          <div className='pt-8 first:pt-0'>
+            <SectionToKhuKhuan data={toKhuKhuan} onChange={setToKhuKhuan} />
+          </div>
 
-        {/* IV. Tổ Đồ vải & Giặt là */}
-        <div className='pt-8 first:pt-0'>
-          <SectionToDoVai data={toDoVai} onChange={setToDoVai} />
-        </div>
+          {/* IV. Tổ Đồ vải & Giặt là */}
+          <div className='pt-8 first:pt-0'>
+            <SectionToDoVai data={toDoVai} onChange={setToDoVai} />
+          </div>
 
-        {/* V. Tổ Xử lý chất thải */}
-        <div className='pt-8 first:pt-0'>
-          <SectionToChatThai data={toChatThai} onChange={setToChatThai} />
-        </div>
+          {/* V. Tổ Xử lý chất thải */}
+          <div className='pt-8 first:pt-0'>
+            <SectionToChatThai data={toChatThai} onChange={setToChatThai} />
+          </div>
 
-        {/* VI. Nhận xét */}
-        <div className='pt-8 first:pt-0'>
-          <div className='space-y-3'>
-            <div className='pb-1 border-b border-slate-200 dark:border-slate-700'>
-              <h2 className='text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2'>
-                <span className='w-2 h-2 rounded-full bg-slate-700 dark:bg-slate-300' />
-                VI. Nhận xét & Ý kiến chỉ đạo
-              </h2>
+          {/* VI. Nhận xét */}
+          <div className='pt-8 first:pt-0'>
+            <div className='space-y-3'>
+              <div className='pb-1 border-b border-slate-200 dark:border-slate-700'>
+                <h2 className='text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2'>
+                  <span className='w-2 h-2 rounded-full bg-slate-700 dark:bg-slate-300' />
+                  VI. Nhận xét & Ý kiến chỉ đạo
+                </h2>
+              </div>
+              {isLeaderUnlocked ? (
+                <SectionNhanXet value={nhanXet} onChange={setNhanXet} />
+              ) : (
+                <div className='p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 text-xs text-slate-600 dark:text-slate-400 leading-relaxed min-h-[70px] whitespace-pre-line'>
+                  {nhanXet || 'Chưa có ý kiến nhận xét của Người chủ trì phiên họp.'}
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* VII. Phê duyệt & Ký tên */}
+          <div className='pt-8 first:pt-0'>
             {isLeaderUnlocked ? (
-              <SectionNhanXet value={nhanXet} onChange={setNhanXet} />
+              <SignatureManager
+                signature={signature}
+                onSign={handleSign}
+                onRemoveSign={handleRemoveSign}
+                hostName={hostName}
+                disabled={isSaving}
+              />
             ) : (
-              <div className='p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 text-xs text-slate-600 dark:text-slate-400 leading-relaxed min-h-[70px] whitespace-pre-line'>
-                {nhanXet || 'Chưa có ý kiến nhận xét của Người chủ trì phiên họp.'}
+              <div className='space-y-3'>
+                <div className='pb-2 border-b border-slate-200 dark:border-slate-700'>
+                  <h2 className='text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2'>
+                    <span className='w-2 h-2 rounded-full bg-emerald-600' />
+                    VII. Phê duyệt & Ký tên điện tử
+                  </h2>
+                </div>
+                <div className='p-4 rounded-xl border border-slate-200/80 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50 flex items-center justify-between'>
+                  <div className='text-xs text-slate-600 dark:text-slate-400'>
+                    {status === 'approved' && signature ? (
+                      <span className='font-semibold text-emerald-700 dark:text-emerald-400'>
+                        ✓ Đã ký duyệt bởi {signature.signedBy} ({signature.roleTitle})
+                      </span>
+                    ) : (
+                      <span className='italic'>
+                        Chữ ký điện tử sẽ được tự động chèn khi Người chủ trì phê duyệt phiên họp.
+                      </span>
+                    )}
+                  </div>
+                  {status === 'approved' && signature?.signatureDataUrl && (
+                    <img
+                      src={signature.signatureDataUrl}
+                      alt='Chữ ký'
+                      className='h-10 object-contain'
+                    />
+                  )}
+                </div>
               </div>
             )}
           </div>
-        </div>
-
-        {/* VII. Phê duyệt & Ký tên */}
-        <div className='pt-8 first:pt-0'>
-          {isLeaderUnlocked ? (
-            <SignatureManager
-              signature={signature}
-              onSign={handleSign}
-              onRemoveSign={handleRemoveSign}
-              hostName={hostName}
-            />
-          ) : (
-            <div className='space-y-3'>
-              <div className='pb-2 border-b border-slate-200 dark:border-slate-700'>
-                <h2 className='text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2'>
-                  <span className='w-2 h-2 rounded-full bg-emerald-600' />
-                  VII. Phê duyệt & Ký tên điện tử
-                </h2>
-              </div>
-              <div className='p-4 rounded-xl border border-slate-200/80 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50 flex items-center justify-between'>
-                <div className='text-xs text-slate-600 dark:text-slate-400'>
-                  {status === 'approved' && signature ? (
-                    <span className='font-semibold text-emerald-700 dark:text-emerald-400'>
-                      ✓ Đã ký duyệt bởi {signature.signedBy} ({signature.roleTitle})
-                    </span>
-                  ) : (
-                    <span className='italic'>
-                      Chữ ký điện tử sẽ được tự động chèn khi Người chủ trì phê duyệt phiên họp.
-                    </span>
-                  )}
-                </div>
-                {status === 'approved' && signature?.signatureDataUrl && (
-                  <img src={signature.signatureDataUrl} alt='Chữ ký' className='h-10 object-contain' />
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        </fieldset>
       </div>
+
+      <UnsavedChangesDialog
+        open={blocker.status === 'blocked'}
+        onStay={() => blocker.reset?.()}
+        onLeaveKeepDraft={() => {
+          flushDraft()
+          bypassBlockerRef.current = true
+          blocker.proceed?.()
+        }}
+        onLeaveDiscard={() => {
+          clearDraft()
+          bypassBlockerRef.current = true
+          blocker.proceed?.()
+        }}
+      />
+
+      <ConflictDialog
+        open={Boolean(conflictState)}
+        conflicts={conflictState?.conflicts || []}
+        onCancel={() => setConflictState(null)}
+        onUseRemote={handleUseRemoteConflict}
+        onKeepLocal={() => void handleKeepLocalConflict()}
+      />
+
+      {!isNew && initialData?.id && (
+        <AuditLogDialog
+          sessionId={initialData.id}
+          sessionCode={sessionCode}
+          open={auditOpen}
+          onOpenChange={setAuditOpen}
+        />
+      )}
+
+      <AlertDialog open={reopenConfirmOpen} onOpenChange={setReopenConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className='text-base'>
+              Mở lại bản nháp cho biên bản đã duyệt?
+            </AlertDialogTitle>
+            <AlertDialogDescription className='text-xs'>
+              Chữ ký lãnh đạo hiện tại sẽ được gỡ bỏ và biên bản chuyển về trạng thái <strong>Bản nháp</strong> để các tổ tiếp tục chỉnh sửa.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setReopenConfirmOpen(false)
+                void handleSave('draft', { allowDowngradeApproved: true, clearSignature: true })
+              }}
+              className='bg-amber-600 hover:bg-amber-700 text-white'
+            >
+              Đồng ý mở lại nháp
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

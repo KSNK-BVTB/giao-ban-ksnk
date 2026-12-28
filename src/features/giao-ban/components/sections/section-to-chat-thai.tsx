@@ -1,4 +1,5 @@
-import { ToXuLyChatThaiData } from '../../types'
+import { type ToXuLyChatThaiData } from '../../types'
+import { clampNonNegativeFloat, clampNonNegativeInt } from '../../utils/validation'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -38,7 +39,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                     ...data,
                     chatThaiNguyHai: {
                       ...data.chatThaiNguyHai,
-                      chuyen: parseInt(e.target.value) || 0,
+                      chuyen: clampNonNegativeInt(e.target.value),
                     },
                   })
                 }
@@ -57,7 +58,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                     ...data,
                     chatThaiNguyHai: {
                       ...data.chatThaiNguyHai,
-                      kg: parseFloat(e.target.value) || 0,
+                      kg: clampNonNegativeFloat(e.target.value),
                     },
                   })
                 }
@@ -85,7 +86,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                     ...data,
                     chatThaiSinhHoat: {
                       ...data.chatThaiSinhHoat,
-                      chuyen: parseInt(e.target.value) || 0,
+                      chuyen: clampNonNegativeInt(e.target.value),
                     },
                   })
                 }
@@ -104,7 +105,7 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                     ...data,
                     chatThaiSinhHoat: {
                       ...data.chatThaiSinhHoat,
-                      kg: parseFloat(e.target.value) || 0,
+                      kg: clampNonNegativeFloat(e.target.value),
                     },
                   })
                 }
@@ -132,12 +133,16 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                     ...data,
                     nhaVeSinhTac: {
                       ...data.nhaVeSinhTac,
-                      tongSo: parseInt(e.target.value) || 0,
+                      tongSo: clampNonNegativeInt(e.target.value),
                     },
                   })
                 }
                 placeholder='0'
-                className='h-11 sm:h-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className={`h-11 sm:h-10 text-base sm:text-sm font-bold bg-white dark:bg-slate-900 shadow-2xs ${
+                  (data.nhaVeSinhTac?.daXuLy || 0) > (data.nhaVeSinhTac?.tongSo || 0)
+                    ? 'border-rose-500'
+                    : 'border-slate-300 dark:border-slate-600'
+                }`}
               />
             </div>
             <div>
@@ -151,15 +156,24 @@ export function SectionToChatThai({ data, onChange }: SectionToChatThaiProps) {
                     ...data,
                     nhaVeSinhTac: {
                       ...data.nhaVeSinhTac,
-                      daXuLy: parseInt(e.target.value) || 0,
+                      daXuLy: clampNonNegativeInt(e.target.value),
                     },
                   })
                 }
                 placeholder='0'
-                className='h-11 sm:h-10 text-base sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
+                className={`h-11 sm:h-10 text-base sm:text-sm font-bold bg-white dark:bg-slate-900 shadow-2xs ${
+                  (data.nhaVeSinhTac?.daXuLy || 0) > (data.nhaVeSinhTac?.tongSo || 0)
+                    ? 'border-rose-500 text-rose-600 dark:text-rose-400'
+                    : 'border-slate-300 dark:border-slate-600 text-emerald-700 dark:text-emerald-400'
+                }`}
               />
             </div>
           </div>
+          {(data.nhaVeSinhTac?.daXuLy || 0) > (data.nhaVeSinhTac?.tongSo || 0) && (
+            <p className='text-[11px] font-medium text-rose-600 dark:text-rose-400'>
+              Số đã giải quyết không được lớn hơn tổng sự cố!
+            </p>
+          )}
         </div>
       </div>
 

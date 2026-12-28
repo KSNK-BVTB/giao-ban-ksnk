@@ -1,4 +1,5 @@
-import { ToKhuKhuanData } from '../../types'
+import { type ToKhuKhuanData } from '../../types'
+import { clampNonNegativeInt } from '../../utils/validation'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -32,7 +33,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
               inputMode='numeric'
               min={0}
               value={data.noiSoi || ''}
-              onChange={(e) => onChange({ ...data, noiSoi: parseInt(e.target.value) || 0 })}
+              onChange={(e) => onChange({ ...data, noiSoi: clampNonNegativeInt(e.target.value) })}
               placeholder='0'
               className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
@@ -52,7 +53,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
               min={0}
               value={data.khongChiuNhiet || ''}
               onChange={(e) =>
-                onChange({ ...data, khongChiuNhiet: parseInt(e.target.value) || 0 })
+                onChange({ ...data, khongChiuNhiet: clampNonNegativeInt(e.target.value) })
               }
               placeholder='0'
               className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
@@ -74,7 +75,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
                 min={0}
                 value={data.chiuNhietDoVai || ''}
                 onChange={(e) =>
-                  onChange({ ...data, chiuNhietDoVai: parseInt(e.target.value) || 0 })
+                  onChange({ ...data, chiuNhietDoVai: clampNonNegativeInt(e.target.value) })
                 }
                 placeholder='0'
                 className='h-11 sm:h-10 pr-9 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
@@ -89,7 +90,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
                 min={0}
                 value={data.chiuNhietDoSắt || ''}
                 onChange={(e) =>
-                  onChange({ ...data, chiuNhietDoSắt: parseInt(e.target.value) || 0 })
+                  onChange({ ...data, chiuNhietDoSắt: clampNonNegativeInt(e.target.value) })
                 }
                 placeholder='0'
                 className='h-11 sm:h-10 pr-9 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
@@ -112,7 +113,7 @@ export function SectionToKhuKhuan({ data, onChange }: SectionToKhuKhuanProps) {
               min={0}
               value={data.mucDoCao || ''}
               onChange={(e) =>
-                onChange({ ...data, mucDoCao: parseInt(e.target.value) || 0 })
+                onChange({ ...data, mucDoCao: clampNonNegativeInt(e.target.value) })
               }
               placeholder='0'
               className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'

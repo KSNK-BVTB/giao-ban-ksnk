@@ -1,6 +1,6 @@
+import { useState } from 'react'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -8,10 +8,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { AlertTriangle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGiaoBanStore } from '../stores/use-giao-ban-store'
-import { GiaoBanSession } from '../types'
+import { type GiaoBanSession } from '../types'
 
 interface DeleteSessionDialogProps {
   session: GiaoBanSession | null
@@ -25,13 +26,32 @@ export function DeleteSessionDialog({
   onOpenChange,
 }: DeleteSessionDialogProps) {
   const { deleteSession } = useGiaoBanStore()
+  const [isDeleting, setIsDeleting] = useState(false)
 
   if (!session) return null
 
-  const handleDelete = () => {
-    deleteSession(session.id)
-    toast.success(`Đã xóa thành công phiên giao ban ${session.sessionCode}`)
-    onOpenChange(false)
+  const handleDelete = async () => {
+    if (isDeleting) return
+    setIsDeleting(true)
+    try {
+      const res = await deleteSession(session.id)
+      if (res.synced) {
+        toast.success(
+          `Đã chuyển phiên ${session.sessionCode} vào Thùng rác. Bạn có thể khôi phục bất kỳ lúc nào.`
+        )
+      } else if (res.code === 'MIGRATION_MISSING') {
+        toast.warning(
+          `Đã chuyển tạm ${session.sessionCode} vào Thùng rác trên máy. Hãy chạy file migration Phase 4 trên Supabase để đồng bộ Thùng rác giữa các máy.`
+        )
+      } else {
+        toast.warning(
+          `Đã chuyển tạm ${session.sessionCode} vào Thùng rác trên máy, chưa đồng bộ được lên máy chủ.`
+        )
+      }
+      onOpenChange(false)
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   return (
@@ -39,12 +59,12 @@ export function DeleteSessionDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <div className='flex items-center gap-3'>
-            <div className='flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400'>
-              <AlertTriangle className='h-5 w-5' />
+            <div className='flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'>
+              <Trash2 className='h-5 w-5' />
             </div>
             <div>
               <AlertDialogTitle className='text-base'>
-                Xác nhận xóa phiên giao ban?
+                Chuyển phiên giao ban vào Thùng rác?
               </AlertDialogTitle>
               <AlertDialogDescription className='text-xs mt-1'>
                 Mã phiên: <strong className='text-slate-900 dark:text-white'>{session.sessionCode}</strong> ({session.meetingDate})
@@ -53,16 +73,18 @@ export function DeleteSessionDialog({
           </div>
         </AlertDialogHeader>
         <p className='text-sm text-slate-600 dark:text-slate-300 my-2'>
-          Hành động này không thể hoàn tác. Toàn bộ số liệu các tổ và chữ ký lãnh đạo của phiên giao ban này sẽ bị xóa khỏi hệ thống.
+          Biên bản sẽ được ẩn khỏi danh sách chính và chuyển vào <strong>Thùng rác</strong>. Lãnh đạo có thể <strong>Khôi phục</strong> lại hoặc xóa vĩnh viễn bất kỳ lúc nào.
         </p>
         <AlertDialogFooter>
-          <AlertDialogCancel>Hủy bỏ</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleDelete}
-            className='bg-rose-600 hover:bg-rose-700 text-white dark:bg-rose-600 dark:hover:bg-rose-700'
+          <AlertDialogCancel disabled={isDeleting}>Hủy bỏ</AlertDialogCancel>
+          <Button
+            type='button'
+            disabled={isDeleting}
+            onClick={() => void handleDelete()}
+            className='bg-amber-600 hover:bg-amber-700 text-white'
           >
-            Đồng ý xóa
-          </AlertDialogAction>
+            {isDeleting ? 'Đang chuyển...' : 'Chuyển vào Thùng rác'}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

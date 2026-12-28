@@ -13,7 +13,7 @@ Hệ thống đã được thiết kế sẵn cơ chế **Local Database (Zustan
   npm run dev
   ```
 
-* Mở trình duyệt truy cập: `http://localhost:4001`
+* Mở trình duyệt truy cập: `http://localhost:5892`
 * Mật mã chung mở khóa khoa: `bvtb@40011`
 
 ---

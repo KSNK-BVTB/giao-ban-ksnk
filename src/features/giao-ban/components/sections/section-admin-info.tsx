@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { AUTHORIZED_LEADERS } from '../../stores/use-giao-ban-store'
+import { clampNonNegativeInt } from '../../utils/validation'
 
 interface SectionAdminInfoProps {
   sessionCode?: string
@@ -109,7 +110,7 @@ export function SectionAdminInfo({
                     inputMode='numeric'
                     min={0}
                     value={attendeesCount}
-                    onChange={(e) => setAttendeesCount(parseInt(e.target.value) || 0)}
+                    onChange={(e) => setAttendeesCount(clampNonNegativeInt(e.target.value))}
                     className='h-11 sm:h-10 pl-10 text-base sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                   />
                 </div>
@@ -120,7 +121,7 @@ export function SectionAdminInfo({
                     inputMode='numeric'
                     min={0}
                     value={absentCount}
-                    onChange={(e) => setAbsentCount(parseInt(e.target.value) || 0)}
+                    onChange={(e) => setAbsentCount(clampNonNegativeInt(e.target.value))}
                     className='h-11 sm:h-10 pl-13 text-base sm:text-sm font-bold text-rose-600 dark:text-rose-400 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
                   />
                 </div>

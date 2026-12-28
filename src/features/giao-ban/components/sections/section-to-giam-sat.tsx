@@ -1,4 +1,5 @@
-import { ToGiamSatData } from '../../types'
+import { type ToGiamSatData } from '../../types'
+import { clampNonNegativeInt } from '../../utils/validation'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -64,47 +65,69 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
             metric: data.veSinhPhongMo,
             onChange: handleVSPM,
           },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className='rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3 space-y-2.5'
-          >
-            <div className='flex items-center justify-between gap-2'>
-              <span className='text-sm font-semibold text-slate-800 dark:text-slate-200'>
-                {item.label}
-              </span>
-              <span className='px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0'>
-                {item.metric.rate.toFixed(1)}%
-              </span>
-            </div>
-            <div className='grid grid-cols-2 gap-3'>
-              <div className='space-y-1'>
-                <span className='text-[11px] text-slate-500 font-medium block'>Lượt đạt</span>
-                <Input
-                  type='number'
-                  inputMode='numeric'
-                  min={0}
-                  value={item.metric.reached || ''}
-                  onChange={(e) => item.onChange('reached', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-11 text-base text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
-                />
+        ].map((item) => {
+          const isInvalid = item.metric.reached > item.metric.total
+          return (
+            <div
+              key={item.label}
+              className={`rounded-xl border p-3 space-y-2.5 ${
+                isInvalid
+                  ? 'border-rose-300 bg-rose-50/40 dark:border-rose-800 dark:bg-rose-950/20'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40'
+              }`}
+            >
+              <div className='flex items-center justify-between gap-2'>
+                <span className='text-sm font-semibold text-slate-800 dark:text-slate-200'>
+                  {item.label}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-md text-xs font-bold shrink-0 ${
+                    isInvalid
+                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                  }`}
+                >
+                  {item.metric.rate.toFixed(1)}%
+                </span>
               </div>
-              <div className='space-y-1'>
-                <span className='text-[11px] text-slate-500 font-medium block'>Tổng lượt</span>
-                <Input
-                  type='number'
-                  inputMode='numeric'
-                  min={0}
-                  value={item.metric.total || ''}
-                  onChange={(e) => item.onChange('total', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-11 text-base text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
-                />
+              <div className='grid grid-cols-2 gap-3'>
+                <div className='space-y-1'>
+                  <span className='text-[11px] text-slate-500 font-medium block'>Lượt đạt</span>
+                  <Input
+                    type='number'
+                    inputMode='numeric'
+                    min={0}
+                    value={item.metric.reached || ''}
+                    onChange={(e) => item.onChange('reached', clampNonNegativeInt(e.target.value))}
+                    placeholder='0'
+                    className={`h-11 text-base text-center font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 shadow-2xs ${
+                      isInvalid ? 'border-rose-500' : 'border-slate-300 dark:border-slate-600'
+                    }`}
+                  />
+                </div>
+                <div className='space-y-1'>
+                  <span className='text-[11px] text-slate-500 font-medium block'>Tổng lượt</span>
+                  <Input
+                    type='number'
+                    inputMode='numeric'
+                    min={0}
+                    value={item.metric.total || ''}
+                    onChange={(e) => item.onChange('total', clampNonNegativeInt(e.target.value))}
+                    placeholder='0'
+                    className={`h-11 text-base text-center font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 shadow-2xs ${
+                      isInvalid ? 'border-rose-500' : 'border-slate-300 dark:border-slate-600'
+                    }`}
+                  />
+                </div>
               </div>
+              {isInvalid && (
+                <p className='text-[11px] font-medium text-rose-600 dark:text-rose-400'>
+                  Lượt đạt không được lớn hơn tổng lượt!
+                </p>
+              )}
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Desktop Table Layout for Compliance (>= sm) */}
@@ -119,95 +142,60 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
             </tr>
           </thead>
           <tbody className='divide-y divide-slate-100 dark:divide-slate-800'>
-            {/* 1. VST các khoa */}
-            <tr>
-              <td className='py-3 font-semibold text-slate-800 dark:text-slate-200'>
-                Vệ sinh tay các khoa
-              </td>
-              <td className='py-3 text-center'>
-                <Input
-                  type='number'
-                  min={0}
-                  value={data.veSinhTayCacKhoa.reached || ''}
-                  onChange={(e) => handleVSTKhoa('reached', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 mx-auto shadow-2xs'
-                />
-              </td>
-              <td className='py-3 text-center'>
-                <Input
-                  type='number'
-                  min={0}
-                  value={data.veSinhTayCacKhoa.total || ''}
-                  onChange={(e) => handleVSTKhoa('total', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 mx-auto shadow-2xs'
-                />
-              </td>
-              <td className='py-3 text-right font-bold text-sm text-slate-900 dark:text-white'>
-                {data.veSinhTayCacKhoa.rate.toFixed(1)}%
-              </td>
-            </tr>
-
-            {/* 2. VST GMHS qua Camera */}
-            <tr>
-              <td className='py-3 font-semibold text-slate-800 dark:text-slate-200'>
-                VST Gây mê hồi sức (Camera)
-              </td>
-              <td className='py-3 text-center'>
-                <Input
-                  type='number'
-                  min={0}
-                  value={data.veSinhTayGMHSQuaCamera.reached || ''}
-                  onChange={(e) => handleVSTCamera('reached', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 mx-auto shadow-2xs'
-                />
-              </td>
-              <td className='py-3 text-center'>
-                <Input
-                  type='number'
-                  min={0}
-                  value={data.veSinhTayGMHSQuaCamera.total || ''}
-                  onChange={(e) => handleVSTCamera('total', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 mx-auto shadow-2xs'
-                />
-              </td>
-              <td className='py-3 text-right font-bold text-sm text-slate-900 dark:text-white'>
-                {data.veSinhTayGMHSQuaCamera.rate.toFixed(1)}%
-              </td>
-            </tr>
-
-            {/* 3. Vệ sinh phòng mổ */}
-            <tr>
-              <td className='py-3 font-semibold text-slate-800 dark:text-slate-200'>
-                Vệ sinh phòng mổ
-              </td>
-              <td className='py-3 text-center'>
-                <Input
-                  type='number'
-                  min={0}
-                  value={data.veSinhPhongMo.reached || ''}
-                  onChange={(e) => handleVSPM('reached', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 mx-auto shadow-2xs'
-                />
-              </td>
-              <td className='py-3 text-center'>
-                <Input
-                  type='number'
-                  min={0}
-                  value={data.veSinhPhongMo.total || ''}
-                  onChange={(e) => handleVSPM('total', parseInt(e.target.value) || 0)}
-                  placeholder='0'
-                  className='h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 mx-auto shadow-2xs'
-                />
-              </td>
-              <td className='py-3 text-right font-bold text-sm text-slate-900 dark:text-white'>
-                {data.veSinhPhongMo.rate.toFixed(1)}%
-              </td>
-            </tr>
+            {[
+              { label: 'Vệ sinh tay các khoa', metric: data.veSinhTayCacKhoa, onChange: handleVSTKhoa },
+              {
+                label: 'VST Gây mê hồi sức (Camera)',
+                metric: data.veSinhTayGMHSQuaCamera,
+                onChange: handleVSTCamera,
+              },
+              { label: 'Vệ sinh phòng mổ', metric: data.veSinhPhongMo, onChange: handleVSPM },
+            ].map((row) => {
+              const isInvalid = row.metric.reached > row.metric.total
+              return (
+                <tr key={row.label}>
+                  <td className='py-3 font-semibold text-slate-800 dark:text-slate-200'>
+                    <div>{row.label}</div>
+                    {isInvalid && (
+                      <div className='text-[11px] font-medium text-rose-600 dark:text-rose-400 mt-0.5'>
+                        Lượt đạt ({row.metric.reached}) lớn hơn tổng lượt ({row.metric.total})
+                      </div>
+                    )}
+                  </td>
+                  <td className='py-3 text-center'>
+                    <Input
+                      type='number'
+                      min={0}
+                      value={row.metric.reached || ''}
+                      onChange={(e) => row.onChange('reached', clampNonNegativeInt(e.target.value))}
+                      placeholder='0'
+                      className={`h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 mx-auto shadow-2xs ${
+                        isInvalid ? 'border-rose-500' : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    />
+                  </td>
+                  <td className='py-3 text-center'>
+                    <Input
+                      type='number'
+                      min={0}
+                      value={row.metric.total || ''}
+                      onChange={(e) => row.onChange('total', clampNonNegativeInt(e.target.value))}
+                      placeholder='0'
+                      className={`h-9 w-20 text-center font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 mx-auto shadow-2xs ${
+                        isInvalid ? 'border-rose-500' : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    />
+                  </td>
+                  <td
+                    className={`py-3 text-right font-bold text-sm ${
+                      isInvalid ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {row.metric.rate.toFixed(1)}%
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -224,7 +212,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
               inputMode='numeric'
               min={0}
               value={data.caNKBV}
-              onChange={(e) => onChange({ ...data, caNKBV: parseInt(e.target.value) || 0 })}
+              onChange={(e) => onChange({ ...data, caNKBV: clampNonNegativeInt(e.target.value) })}
               className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
             <span className='pointer-events-none absolute right-3 text-xs text-slate-400 font-medium'>ca</span>
@@ -242,7 +230,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
               min={0}
               value={data.tongDonVeSinhKhoa}
               onChange={(e) =>
-                onChange({ ...data, tongDonVeSinhKhoa: parseInt(e.target.value) || 0 })
+                onChange({ ...data, tongDonVeSinhKhoa: clampNonNegativeInt(e.target.value) })
               }
               className='h-11 sm:h-10 pr-12 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
@@ -261,7 +249,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
               min={0}
               value={data.khuKhuanCacKhoa}
               onChange={(e) =>
-                onChange({ ...data, khuKhuanCacKhoa: parseInt(e.target.value) || 0 })
+                onChange({ ...data, khuKhuanCacKhoa: clampNonNegativeInt(e.target.value) })
               }
               className='h-11 sm:h-10 pr-14 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />
@@ -280,7 +268,7 @@ export function SectionToGiamSat({ data, onChange }: SectionToGiamSatProps) {
               min={0}
               value={data.tamTruocPhauThuat}
               onChange={(e) =>
-                onChange({ ...data, tamTruocPhauThuat: parseInt(e.target.value) || 0 })
+                onChange({ ...data, tamTruocPhauThuat: clampNonNegativeInt(e.target.value) })
               }
               className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
             />

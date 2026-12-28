@@ -105,6 +105,12 @@ export interface GiaoBanKSNK {
   // Chữ ký lãnh đạo
   signature?: SignatureData
 
+  // Quản lý phiên bản và xóa mềm (Thùng rác)
+  version?: number
+  updatedBy?: string
+  deletedAt?: string | null
+  deletedBy?: string | null
+
   createdAt: string
   updatedAt: string
 }
@@ -140,8 +146,32 @@ export interface GiaoBanNhaSach {
   rankingListB: RankBItem[] // Danh sách xếp loại B
 
   signature?: SignatureData
+  version?: number
+  updatedBy?: string
+  deletedAt?: string | null
+  deletedBy?: string | null
   createdAt: string
   updatedAt: string
+}
+
+export type AuditAction =
+  | 'create'
+  | 'update'
+  | 'approve'
+  | 'unapprove'
+  | 'soft_delete'
+  | 'restore'
+  | 'hard_delete'
+
+export interface SessionAuditLog {
+  id: string
+  sessionId: string
+  sessionCode: string
+  action: AuditAction
+  actorName?: string | null
+  actorRole?: string | null
+  changedFields?: Record<string, unknown>
+  createdAt: string
 }
 
 export type GiaoBanSession = GiaoBanKSNK | GiaoBanNhaSach

@@ -6,16 +6,23 @@ import {
   PenTool,
   Lock,
   KeyRound,
+  Timer,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { useAuthRoleStore } from '@/features/giao-ban/stores/use-auth-role-store'
+import {
+  formatRemainingTime,
+  runBeforeAutoLockHooks,
+  useLeaderIdleLock,
+} from '@/features/giao-ban/hooks/use-leader-idle-lock'
 import { LeaderUnlockDialog } from '@/features/giao-ban/components/leader-unlock-dialog'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
 export function ExecutiveHeader() {
   const { isLeaderUnlocked, lockLeader } = useAuthRoleStore()
+  const { remainingMs, isWarning } = useLeaderIdleLock()
   const [isUnlockDialogOpen, setIsUnlockDialogOpen] = useState(false)
 
   const pathname = useRouterState({
@@ -26,6 +33,7 @@ export function ExecutiveHeader() {
   const isSettingsActive = pathname === '/giao-ban/settings'
 
   const handleLockLeader = () => {
+    runBeforeAutoLockHooks()
     lockLeader()
     toast.info('Đã khóa quyền Lãnh đạo. Hệ thống trở về Chế độ Nhân viên.')
   }
@@ -83,17 +91,35 @@ export function ExecutiveHeader() {
         {/* Right: Actions */}
         <div className='flex items-center gap-1.5 sm:gap-3 shrink-0'>
           {isLeaderUnlocked ? (
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={handleLockLeader}
-              className='h-9 px-2.5 sm:px-3 text-xs border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl gap-1.5 font-semibold'
-              title='Khóa quyền Lãnh đạo và trở về Chế độ Nhân viên'
-            >
-              <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' />
-              <span className='sm:hidden'>Khóa</span>
-              <span className='hidden sm:inline'>Khóa Lãnh Đạo</span>
-            </Button>
+            <div className='flex items-center gap-1.5'>
+              {remainingMs > 0 && (
+                <span
+                  className={cn(
+                    'hidden sm:inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-semibold tabular-nums',
+                    isWarning
+                      ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300 animate-pulse'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  )}
+                  title='Quyền Lãnh đạo sẽ tự khóa khi không thao tác hết thời gian này'
+                >
+                  <Timer className='w-3.5 h-3.5 shrink-0' />
+                  <span>{formatRemainingTime(remainingMs)}</span>
+                </span>
+              )}
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={handleLockLeader}
+                className='h-9 px-2.5 sm:px-3 text-xs border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl gap-1.5 font-semibold'
+                title='Khóa quyền Lãnh đạo và trở về Chế độ Nhân viên'
+              >
+                <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' />
+                <span className='sm:hidden'>
+                  Khóa {remainingMs > 0 ? `(${formatRemainingTime(remainingMs)})` : ''}
+                </span>
+                <span className='hidden sm:inline'>Khóa Lãnh Đạo</span>
+              </Button>
+            </div>
           ) : (
             <Button
               size='sm'

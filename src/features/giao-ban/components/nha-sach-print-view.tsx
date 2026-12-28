@@ -1,27 +1,17 @@
 import { Printer, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { GiaoBanNhaSach } from '../types'
+import { type GiaoBanNhaSach } from '../types'
+import { formatDatePartsVN } from '../utils/date-utils'
+import { HOSPITAL_NAME, HOSPITAL_PARENT_ORG } from '../utils/export-word'
 
 interface NhaSachPrintViewProps {
   session: GiaoBanNhaSach
   onClose: () => void
 }
 
-function formatDateVN(dateStr: string): { day: string; month: string; year: string } {
-  try {
-    const d = new Date(dateStr)
-    return {
-      day: String(d.getDate()).padStart(2, '0'),
-      month: String(d.getMonth() + 1).padStart(2, '0'),
-      year: String(d.getFullYear()),
-    }
-  } catch {
-    return { day: '...', month: '...', year: '2026' }
-  }
-}
-
 export function NhaSachPrintView({ session, onClose }: NhaSachPrintViewProps) {
-  const { day, month, year } = formatDateVN(session.meetingDate)
+  const { day, month, year } = formatDatePartsVN(session.meetingDate)
+  const isApproved = session.status === 'approved'
 
   const handlePrint = () => {
     window.print()
@@ -59,10 +49,10 @@ export function NhaSachPrintView({ session, onClose }: NhaSachPrintViewProps) {
         {/* Quốc hiệu, Tiêu ngữ & Đơn vị */}
         <div className='grid grid-cols-2 gap-4 text-center items-start border-b border-black/20 pb-4'>
           <div>
-            <div className='text-[12px] font-semibold uppercase tracking-tight'>SỞ Y TẾ TỈNH / THÀNH PHỐ</div>
-            <div className='text-[13px] font-bold uppercase'>BỆNH VIỆN ĐA KHOA</div>
-            <div className='text-[12px] font-bold uppercase underline underline-offset-2'>
-              KHOA KIỂM SOÁT NHIỄM KHUẨN • TỔ NHÀ SẠCH
+            <div className='text-[11px] font-semibold uppercase tracking-tight'>{HOSPITAL_PARENT_ORG}</div>
+            <div className='text-[11px] font-bold uppercase'>{HOSPITAL_NAME}</div>
+            <div className='text-[11px] font-bold uppercase underline underline-offset-2'>
+              KHOA KSNK • TỔ NHÀ SẠCH
             </div>
             <div className='text-[11px] mt-1 font-mono text-slate-700'>
               Số: {session.month}/BB-GB-TNS
@@ -87,6 +77,11 @@ export function NhaSachPrintView({ session, onClose }: NhaSachPrintViewProps) {
           <div className='text-xs font-semibold italic text-slate-700'>
             (Tháng {session.month} / Năm {session.year} • Mã phiên: {session.sessionCode})
           </div>
+          {!isApproved && (
+            <div className='text-[11px] font-bold text-amber-700 uppercase'>
+              (Bản nháp — chưa phê duyệt)
+            </div>
+          )}
         </div>
 
         {/* I. Thời gian & Thành phần */}
@@ -95,7 +90,9 @@ export function NhaSachPrintView({ session, onClose }: NhaSachPrintViewProps) {
           <div className='grid grid-cols-2 gap-2 pl-4'>
             <div>• <strong>Thời gian:</strong> 14 giờ 00 ngày {session.meetingDate}</div>
             <div>• <strong>Địa điểm:</strong> Phòng họp Khoa Kiểm soát nhiễm khuẩn</div>
-            <div className='col-span-2'>• <strong>Chủ trì cuộc họp:</strong> {session.hostName}</div>
+            <div className='col-span-2'>
+              • <strong>Chủ trì cuộc họp:</strong> {session.hostName?.trim() || '(Chưa chọn người chủ trì)'}
+            </div>
             <div className='col-span-2'>
               • <strong>Sĩ số tham gia:</strong> Tổng số: {session.attendeesCount + session.absentCount} người (Có mặt:{' '}
               {session.attendeesCount}, Vắng: {session.absentCount}{' '}
@@ -165,11 +162,15 @@ export function NhaSachPrintView({ session, onClose }: NhaSachPrintViewProps) {
         <div className='flex justify-end pt-6 mt-8 break-inside-avoid'>
           <div className='text-center min-w-[240px]'>
             <div className='font-bold uppercase text-[13px]'>
-              {session.signature?.roleTitle || 'LÃNH ĐẠO KHOA / TỔ TRƯỞNG NHÀ SẠCH'}
+              {isApproved
+                ? session.signature?.roleTitle || 'LÃNH ĐẠO KHOA / TỔ TRƯỞNG NHÀ SẠCH'
+                : 'NGƯỜI CHỦ TRÌ PHIÊN HỌP'}
             </div>
-            <div className='text-[11px] italic'>(Ký điện tử xác nhận)</div>
+            <div className='text-[11px] italic'>
+              {isApproved ? '(Ký điện tử xác nhận)' : '(Chưa ký duyệt)'}
+            </div>
             <div className='h-20 flex items-center justify-center my-1'>
-              {session.signature?.signatureDataUrl ? (
+              {isApproved && session.signature?.signatureDataUrl ? (
                 <img
                   src={session.signature.signatureDataUrl}
                   alt='Chữ ký lãnh đạo'
@@ -180,7 +181,9 @@ export function NhaSachPrintView({ session, onClose }: NhaSachPrintViewProps) {
               )}
             </div>
             <div className='font-bold text-[13px]'>
-              {session.signature?.signedBy || session.hostName || 'ThS.BS. Phan Thị Mùi'}
+              {isApproved && session.signature?.signedBy
+                ? session.signature.signedBy
+                : session.hostName?.trim() || '(Chưa ký duyệt)'}
             </div>
           </div>
         </div>

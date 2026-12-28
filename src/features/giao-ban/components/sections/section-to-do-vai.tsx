@@ -1,4 +1,5 @@
-import { ToDoVaiData } from '../../types'
+import { type ToDoVaiData } from '../../types'
+import { clampNonNegativeFloat, clampNonNegativeInt } from '../../utils/validation'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -33,7 +34,7 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
               min={0}
               value={data.javenLit || ''}
               onChange={(e) =>
-                onChange({ ...data, javenLit: parseFloat(e.target.value) || 0 })
+                onChange({ ...data, javenLit: clampNonNegativeFloat(e.target.value) })
               }
               placeholder='0'
               className='h-11 sm:h-10 pr-10 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
@@ -54,7 +55,7 @@ export function SectionToDoVai({ data, onChange }: SectionToDoVaiProps) {
               min={0}
               value={data.giayPhatRa || ''}
               onChange={(e) =>
-                onChange({ ...data, giayPhatRa: parseInt(e.target.value) || 0 })
+                onChange({ ...data, giayPhatRa: clampNonNegativeInt(e.target.value) })
               }
               placeholder='0'
               className='h-11 sm:h-10 pr-12 text-base sm:text-sm font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-2xs'
