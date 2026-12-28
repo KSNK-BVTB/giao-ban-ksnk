@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { History, Loader2 } from 'lucide-react'
 import {
   Dialog,
@@ -37,8 +37,10 @@ export function AuditLogDialog({
   open,
   onOpenChange,
 }: AuditLogDialogProps) {
-  const localLogs = useGiaoBanStore((s) =>
-    s.auditLogs.filter((l) => l.sessionId === sessionId)
+  const allAuditLogs = useGiaoBanStore((s) => s.auditLogs)
+  const localLogs = useMemo(
+    () => allAuditLogs.filter((l) => l.sessionId === sessionId),
+    [allAuditLogs, sessionId]
   )
   const [remoteLogs, setRemoteLogs] = useState<SessionAuditLog[] | null>(null)
   const [isLoading, setIsLoading] = useState(false)
